@@ -14,9 +14,9 @@ Multi-tenant ISP billing SaaS for Kenyan ISPs and hotspot operators (MikroTik, M
 - Work on **one phase at a time**, on branch `phase/<id>-<short-name>`.
 - Post a short brief before building (goal, scope, files, out of scope, test plan).
 - Never build anything from a later phase, even if it seems handy.
-- Finish with: tests passing → code/security review → report in `docs/phase-reports/<id>-<name>.md` from `TEMPLATE.md` → update `docs/STATUS.md`.
+- Finish with: tests passing (locally, including `uvx pre-commit run --all-files` and the Docker build) → code/security review → report in `docs/phase-reports/<id>-<name>.md` from `TEMPLATE.md` → update `docs/STATUS.md`.
 - Then **STOP and wait for the owner's approval**. Never start the next phase on your own.
-- Merge to `main` only after approval. Commit only when the workflow or owner calls for it.
+- **Never commit, push, merge or tag unless the owner explicitly says so** ("commit", "merge", "approved, merge"). Work stays as uncommitted changes in the working tree until then. Creating a branch is fine. After the owner says commit: commit → push → wait for GitHub CI to pass → merge only if the owner said merge. If CI fails, fix and report before merging.
 - If a decision in the log looks wrong, stop and propose a change. Don't work around it.
 - If something is unclear, ask the owner rather than guess on anything that affects money, security, network config or scope.
 
@@ -78,6 +78,7 @@ Django 5 + DRF (Python 3.12, uv, ruff, pytest) · PostgreSQL 16 with RLS · Redi
 - One agent per app creates migrations in a phase.
 - Parallel backend/frontend work starts only after the lead commits the API contract (OpenAPI).
 - Agents hand back: changes, files, test output, open issues. They never merge to `main` and never start a phase.
+- **Exception to the no-commit rule (owner-approved 2026-12-08):** agents may make local commits inside their own scratch worktree branches (`agent/<phase>-<task>`), which are never pushed. The lead brings that work into the phase branch with `git merge --squash --no-commit`, so it arrives uncommitted and the owner still decides when to commit. Delete scratch branches/worktrees after integration.
 
 ## Commands
 

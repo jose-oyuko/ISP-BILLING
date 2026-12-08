@@ -11,12 +11,16 @@ Current progress is tracked in [STATUS.md](STATUS.md).
               Small phases may start straight after the brief; if the brief raises a
               question, wait for the owner's answer.
  2. BUILD     On branch  phase/<id>-<short-name>   e.g. phase/1.2-radius
- 3. TEST      ruff + pytest (+ frontend lint/type-check/tests) pass locally and in CI.
+              Changes stay UNCOMMITTED until the owner says to commit.
+ 3. TEST      ruff + pytest (+ frontend lint/type-check/tests), pre-commit hooks and
+              the Docker build pass locally.
               Manual checks listed in the phase are done (lab, screenshots).
  4. REPORT    docs/phase-reports/<id>-<short-name>.md  (use TEMPLATE.md)
               Includes real test output, screenshots for UI, gaps, decisions needed.
  5. STOP      Wait. The owner reviews. Change requests go back to BUILD.
- 6. MERGE     On approval: merge to main, tag v0.<stage>.<n>, update STATUS.md.
+ 6. COMMIT    Only when the owner says so: commit, push, wait for GitHub CI to pass.
+ 7. MERGE     Only when the owner says so: merge to main, tag v0.<stage>.<n>,
+              update STATUS.md. ("Approved, merge" covers steps 6 and 7.)
 ```
 
 Rules:

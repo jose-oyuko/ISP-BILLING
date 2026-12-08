@@ -145,7 +145,8 @@ Rules:
 
 - Branch per phase: `phase/<id>-<short-name>`. Agents working in parallel use sub-branches: `phase/<id>-<short-name>-be`, `-fe`.
 - Commit messages: `<app>: <what changed>` in the imperative, e.g. `payments: retry STK query with backoff`.
-- Small commits that each pass tests where practical.
+- **The owner decides when to commit.** No commit, push, merge or tag happens until the owner explicitly says so. Until then, work stays uncommitted in the working tree.
+- When told to commit: small, logical commits where practical, then push and confirm CI passes.
 - Never commit `.env` files, credentials, database dumps, or router backups with secrets.
 - Before the phase report: run the code review (and the security review for money, auth, network and callback code) and fix findings.
 - Tags on merge: `v0.<stage>.<n>`; `v1.0.0` at M2.
@@ -172,7 +173,9 @@ The lead session (the one talking to the owner) owns the phase. Extra agents are
 4. **Migrations.** Only one agent creates migrations for a given app in a phase. The lead fixes migration ordering when merging.
 5. **Contract first.** Before parallel backend/frontend work, the lead writes the API contract (endpoints, request/response shapes) and commits the OpenAPI schema. Both sides build against it; changes go through the lead.
 6. **Self-contained tasks.** Each agent gets: the goal, the files it owns, the relevant docs to read (this file, CLAUDE.md, the phase in 03), the tests that define "done", and what to return.
-7. **Handback.** Agents return: what changed, files touched, test output, open issues. They never merge to `main` and never push without the lead.
+7. **Handback.** Agents return: what changed, files touched, test output, open issues. They never merge to `main` and never push.
+   - Agents may commit locally on their own scratch branch `agent/<phase>-<task>` inside their worktree (owner-approved exception to the no-commit rule). Never pushed.
+   - The lead integrates with `git merge --squash --no-commit agent/<...>`: the work lands uncommitted in the phase branch for the owner to review, then the scratch branch and worktree are deleted.
 8. **Lead integrates.** The lead merges agent branches into the phase branch, runs the full test suite, fixes conflicts, then writes the phase report.
 9. **No agent starts a new phase.** Only the owner's approval does.
 

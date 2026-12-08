@@ -5,16 +5,18 @@ Read this first when picking up the project. Updated by the lead at the end of e
 **Last updated:** 2026-12-08
 
 ## Now
-- **Current phase:** 0.1 Repo and tooling, **built and awaiting the owner's approval** ([report](phase-reports/0.1-repo-tooling.md), branch `phase/0.1-repo-tooling`)
-- **Next phase:** 0.2 `core`: tenant isolation (after approval and merge)
-- **Blocked on:** owner's review of 0.1
+- **Current phase:** none in progress
+- **Next phase:** 0.2 `core`: tenant isolation (waiting for the owner's go-ahead)
+- **Blocked on:** nothing
 
 ## Done
 | Phase | Result | Report |
 | --- | --- | --- |
 | Planning | Business report, architecture, delivery plan, decision log, design system, standards | [docs/](README.md) |
+| 0.1 Repo and tooling | Merged 2026-12-08, tag `v0.1.1` | [report](phase-reports/0.1-repo-tooling.md) |
 
 ## Reminders
+- **No commits, pushes, merges or tags until the owner says so** (rule added 2026-12-08).
 - **Before starting phase 0.5:** ask the owner for the product name and brand colour (Q1). The owner asked to be reminded; do not start 0.5 without them.
 
 ## Open questions waiting for the owner

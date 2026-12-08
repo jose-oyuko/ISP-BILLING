@@ -201,7 +201,12 @@ One phase at a time: brief → build on a branch → test → written report →
 
 ### D-061 Multi-agent work
 **Accepted · 2026-12-08**
-A lead session builds and integrates. Extra agents only for clearly separable work, each in its own git worktree with named folder ownership. Only the lead merges and only after the full test suite passes. See [06-engineering-standards.md](06-engineering-standards.md) section 8.
+A lead session builds and integrates. Extra agents only for clearly separable work, each in its own git worktree with named folder ownership. Only the lead merges and only after the full test suite passes.
+Timing (2026-12-08): phases 0.2–0.4 single builder + read-only reviewer; 0.5–0.6 backend/frontend split after the API contract; after 0.6 two parallel tracks (A: network/RADIUS 1.x; B: customers/catalog 2.x then payments 3.x); payments uses one builder plus a test-writer and security review.
+
+### D-062 Owner controls commits
+**Accepted · 2026-12-08**
+No commit, push, merge or tag without the owner's explicit instruction. Exception: agents may commit on local, never-pushed scratch branches inside their worktrees; the lead squashes their work into the phase branch uncommitted. See [06-engineering-standards.md](06-engineering-standards.md) section 8.
 
 ---
 
