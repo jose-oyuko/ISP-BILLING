@@ -34,12 +34,12 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: isp_billing
-          POSTGRES_USER: isp_billing
-          POSTGRES_PASSWORD: ci-password
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-admin-password
+          POSTGRES_DB: postgres
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U isp_billing"
+          --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 3s --health-retries 10
       redis:
         image: redis:7-alpine
@@ -56,11 +56,20 @@ jobs:
       REDIS_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v4
+      - name: Create restricted app database role
+        working-directory: .
+        env:
+          PGHOST: localhost
+          PGPASSWORD: ci-admin-password
+          POSTGRES_USER: postgres
+        run: sh infra/postgres/init/01-create-app-role.sh
       - uses: astral-sh/setup-uv@v6
       - run: uv python install 3.12
       - run: uv sync --frozen
       - name: Check for missing migrations
         run: uv run python manage.py makemigrations --check --dry-run --settings=config.settings.test
+      - name: Database role cannot bypass row-level security
+        run: uv run python manage.py check --database default --settings=config.settings.test
       - name: Run tests
         run: uv run pytest --cov --cov-report=term-missing
 

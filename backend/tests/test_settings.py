@@ -9,6 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from cryptography.fernet import Fernet
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 GOOD_KEY = "k" * 64
 
@@ -17,12 +19,15 @@ BASE_ENV = {
     "DB_USER": "x",
     "DB_PASSWORD": "x",
     "DJANGO_ALLOWED_HOSTS": "billing.example.com",
+    "FIELD_ENCRYPTION_KEYS": Fernet.generate_key().decode(),
 }
 
 
 def _import_prod_settings(extra_env: dict[str, str], drop: tuple[str, ...] = ()):
     env = {
-        key: value for key, value in os.environ.items() if not key.startswith(("DJANGO_", "DB_"))
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("DJANGO_", "DB_", "FIELD_"))
     }
     env.update(BASE_ENV)
     env.update(extra_env)
@@ -91,3 +96,17 @@ def test_prod_has_https_protections():
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_prod_refuses_missing_encryption_keys():
+    result = _import_prod_settings({"DJANGO_SECRET_KEY": GOOD_KEY}, drop=("FIELD_ENCRYPTION_KEYS",))
+    assert result.returncode != 0
+    assert "FIELD_ENCRYPTION_KEYS must be set" in result.stderr
+
+
+def test_prod_refuses_invalid_encryption_key():
+    result = _import_prod_settings(
+        {"DJANGO_SECRET_KEY": GOOD_KEY, "FIELD_ENCRYPTION_KEYS": "not-a-fernet-key"}
+    )
+    assert result.returncode != 0
+    assert "invalid key" in result.stderr

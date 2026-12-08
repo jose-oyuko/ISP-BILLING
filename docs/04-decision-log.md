@@ -76,6 +76,15 @@ One cluster, shared schema. Redis 7 for Celery broker and cache only (never the 
 Every tenant-owned table inherits `core.TenantModel` (a `tenant` foreign key). Middleware sets the current tenant on the database connection; PostgreSQL RLS policies block rows from other tenants even if a query forgets to filter. Platform-level tables (tenants list, platform billing) are separate and only reachable by platform staff.
 *Rules out:* schema-per-tenant and database-per-tenant.
 
+**Implementation (phase 0.2):** the current tenant lives in a context variable (`apps.core.tenancy`). Our database backend (`ENGINE = "apps.core.db"`) copies it into the connection settings `app.tenant_id` / `app.bypass_rls` before queries, re-sending after any rollback. The policy fails closed: no tenant selected means no rows. `unscoped()` is the only way to see all tenants and is for platform-level code only. `TenantManager` raises `NoTenantSelected` instead of returning silently empty results.
+
+### D-046 Database roles
+**Accepted · 2026-12-08** (phase 0.2)
+The app connects as a restricted role (`NOSUPERUSER NOBYPASSRLS`, owner of its tables, `CREATEDB` for the test database). PostgreSQL superusers and BYPASSRLS roles ignore RLS entirely, so the superuser is used only to create that role (`infra/postgres/init/`). A system check (`core.E001`, run by `migrate`) refuses a role that could bypass RLS.
+- **No transaction-mode connection pooler** (e.g. PgBouncer `pool_mode=transaction`): tenant settings are per session, so a transaction pooler could hand one tenant's settings to another client. Session pooling or none.
+- **Server-side cursors disabled** (`DISABLE_SERVER_SIDE_CURSORS`): they re-read the tenant setting on every fetch.
+- **Planned hardening (phase 8.1/8.3):** in production, migrations run as a separate owner role; the runtime role gets only SELECT/INSERT/UPDATE/DELETE (so even SQL injection can't `ALTER TABLE ... DISABLE ROW LEVEL SECURITY`) and no CREATEDB; consider a dedicated BYPASSRLS role for platform jobs instead of the `app.bypass_rls` setting.
+
 ### D-016 Primary keys
 **Accepted · 2026-12-08**
 UUID (v4) primary keys on all business models. Human-friendly numbers (customer account numbers like `KN4821`, invoice numbers) are separate fields.

@@ -71,14 +71,14 @@ Each phase lists:
 ### 0.2 `core`: tenant isolation base
 - **Goal:** the safety net that keeps every ISP's data separate.
 - **Needs:** 0.1.
-- **BE:** `TenantModel` abstract base (UUID PK, `tenant` FK, `created_at`, `updated_at`); tenant context (contextvar) and middleware; database connection sets `app.tenant_id`; RLS policy helper used in migrations; `TenantScopedManager`; helpers: money (cents ↔ display), phone (normalise to `2547…`), field encryption (for provider secrets), idempotency keys; standard API error format and exception handler; pagination defaults.
+- **BE:** `TenantModel` abstract base (UUID PK, `tenant` FK, `created_at`, `updated_at`); tenant context (contextvar) and middleware; database connection sets `app.tenant_id`; RLS policy helper used in migrations; `TenantManager`; restricted database role (D-046); minimal `Tenant` model (name, slug, status; the rest in 0.3); request IDs in logs; helpers: money (cents ↔ display), phone (normalise to `2547…`), field encryption (for provider secrets); standard API error format and exception handler; pagination defaults. *(Idempotency keys moved to phase 3.1.)*
 - **Tests:** a temporary test model proves tenant A cannot read, update or delete tenant B's rows via the ORM **and** via raw SQL (RLS); helper unit tests.
 - **Done when:** isolation tests pass, including the "forgot to filter" raw SQL case.
 
 ### 0.3 `tenants` + `accounts`: operators and staff login
 - **Goal:** an ISP exists in the system and its staff can log in safely.
 - **Needs:** 0.2.
-- **BE:** `Tenant` (name, slug, KRA PIN, licence type, status, settings); custom `User` (email login, Argon2); `Membership` (user ↔ tenant ↔ role); roles and permission classes (Owner, Admin, Finance, Support, Technician, Read-only); session login/logout/me endpoints, CSRF endpoint; password reset by email; login rate limit and lockout; management command to create a tenant with an owner (self-signup comes in phase 12.2).
+- **BE:** extend `Tenant` (created minimal in 0.2) with KRA PIN, licence type, settings; custom `User` (email login, Argon2); `Membership` (user ↔ tenant ↔ role); roles and permission classes (Owner, Admin, Finance, Support, Technician, Read-only); session login/logout/me endpoints, CSRF endpoint; password reset by email; login rate limit and lockout; management command to create a tenant with an owner (self-signup comes in phase 12.2).
 - **Tests:** login, logout, lockout, password reset, role permissions per endpoint, cross-tenant access denied.
 - **Done when:** a tenant owner created by command can log in through the API and only sees their tenant.
 
@@ -163,7 +163,7 @@ Each phase lists:
 ### 3.1 Payment pipeline and simulator
 - **Goal:** the core money engine, proven without any real provider.
 - **Needs:** 2.2.
-- **BE:** `PaymentChannel` (type, shortcode, encrypted credentials, callback token); `PaymentEvent` (raw, immutable); `Payment` (unique on channel + provider ref; state machine); `Allocation`; processing pipeline as Celery task with row locking; matching (D-032); events `payment_applied`, `payment_unmatched`, `payment_reversed`; a **payment simulator** (test fixtures + management command) that produces provider-shaped callbacks.
+- **BE:** idempotency-key helper (moved from 0.2); `PaymentChannel` (type, shortcode, encrypted credentials, callback token); `PaymentEvent` (raw, immutable); `Payment` (unique on channel + provider ref; state machine); `Allocation`; processing pipeline as Celery task with row locking; matching (D-032); events `payment_applied`, `payment_unmatched`, `payment_reversed`; a **payment simulator** (test fixtures + management command) that produces provider-shaped callbacks.
 - **Tests:** duplicates ignored, out-of-order events, wrong amounts, unknown account, crash mid-processing then retry, concurrency (two workers, same payment).
 - **Done when:** every simulator scenario passes; coverage ≥ 95% on the app.
 
@@ -297,7 +297,7 @@ Each phase lists:
 ### 8.1 Production environment
 - **Goal:** the system runs on real servers in Kenya.
 - **Needs:** 7.2, answer to Q4.
-- **Infra:** 2 VMs; Docker Compose production files; Caddy with automatic TLS; WireGuard hub; firewall (only 443 and WireGuard public); separate database user per service; secrets in environment files outside git with strict permissions; deployment script with migrations and rollback.
+- **Infra:** 2 VMs; Docker Compose production files; separate database roles: migration owner vs runtime role with DML-only grants and no CREATEDB (D-046); Caddy with automatic TLS; WireGuard hub; firewall (only 443 and WireGuard public); separate database user per service; secrets in environment files outside git with strict permissions; deployment script with migrations and rollback.
 - **Done when:** staging and production are reachable over HTTPS; a deploy and a rollback have been practised.
 
 ### 8.2 Backups and monitoring

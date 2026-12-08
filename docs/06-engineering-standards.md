@@ -45,8 +45,17 @@ backend/apps/<app>/
 - **Models hold data:** fields, `Meta` constraints (unique, check), `__str__`. No calls to external services from models or `save()`.
 - **Cross-app access:** call the other app's `services.py` or `selectors.py`. Reading another app's model in a query is allowed; writing to it is not.
 - **Layer direction:** follow D-012. No imports from a higher layer.
-- **Events:** sent with `transaction.on_commit`. Receivers must be idempotent and should usually just enqueue a Celery task.
+- **Events:** sent with `apps.core.events.on_commit` (keeps the tenant context). Receivers must be idempotent and should usually just enqueue a Celery task.
 - **Tasks:** idempotent, safe to retry, with explicit retry/backoff settings. Pass IDs, not model objects.
+- **Tenant-owned data (D-015, D-046):**
+  - New tenant model: inherit `apps.core.models.TenantModel`, and add `enable_tenant_rls("<app>_<model>")` (from `apps.core.rls`) to the migration that creates the table. A test fails if you forget.
+  - Requests get their tenant from middleware (from phase 0.3). Celery tasks receive `tenant_id` as an argument and wrap their work in `with tenant_context(tenant_id):`.
+  - `unscoped()` only for platform-level work across tenants (e.g. a nightly job that loops over tenants and then enters `tenant_context` for each). Never to silence `NoTenantSelected` in tenant code. Each use must be justified in the phase report.
+  - Data migrations on tenant tables must run inside `unscoped()`, or they will see no rows.
+  - After-commit work (events, tasks): use `apps.core.events.on_commit`, not `transaction.on_commit`, so it runs in the tenant context it was registered in.
+  - No `ManyToManyField` on a tenant model without a `through=` model that is itself a `TenantModel` (auto-created link tables have no tenant column; a test blocks it).
+  - Iterating big tables: batch by primary key; server-side cursors are disabled (D-046).
+  - Never connect the app as a PostgreSQL superuser; the system check `core.E001` blocks it.
 - **Database:** enforce rules with constraints (unique, check, foreign keys), not only in Python. Use `select_for_update()` when two workers might change the same row (payments, wallets, vouchers).
 - **Money:** integer cents (`amount_cents`), never `float`. Use the `core` money helpers for display.
 - **Time:** timezone-aware datetimes, stored in UTC; use `django.utils.timezone.now()`. Schedules in EAT.

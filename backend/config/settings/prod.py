@@ -1,11 +1,12 @@
 """Production. Refuses to start if anything important is missing or unsafe."""
 
+from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 
 from config.env import env_list
 
 from .base import *  # noqa: F403
-from .base import SECRET_KEY
+from .base import FIELD_ENCRYPTION_KEYS, SECRET_KEY
 
 DEBUG = False
 
@@ -18,6 +19,17 @@ if len(SECRET_KEY) < 50 or "insecure" in SECRET_KEY or "not-secret" in SECRET_KE
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS")
 if not ALLOWED_HOSTS:
     raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must be set in production.")
+
+if not FIELD_ENCRYPTION_KEYS:
+    raise ImproperlyConfigured(
+        "FIELD_ENCRYPTION_KEYS must be set in production. Generate one with: python -c "
+        '"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"'
+    )
+for _key in FIELD_ENCRYPTION_KEYS:
+    try:
+        Fernet(_key)
+    except ValueError as exc:
+        raise ImproperlyConfigured("FIELD_ENCRYPTION_KEYS contains an invalid key.") from exc
 
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 

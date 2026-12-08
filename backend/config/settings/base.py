@@ -18,11 +18,14 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
-    # Project apps are added here phase by phase (see docs/03-delivery-plan.md).
+    # Project apps, added phase by phase (see docs/03-delivery-plan.md).
+    "apps.core",
+    "apps.tenants",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.RequestContextMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -51,7 +54,8 @@ TEMPLATES = [
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql",
+        # PostgreSQL plus automatic tenant settings for row-level security (apps/core/db).
+        "ENGINE": "apps.core.db",
         "NAME": env("DB_NAME"),
         "USER": env("DB_USER"),
         "PASSWORD": env("DB_PASSWORD"),
@@ -59,6 +63,10 @@ DATABASES = {
         "PORT": env("DB_PORT", default="5432"),
         "CONN_MAX_AGE": 60,
         "CONN_HEALTH_CHECKS": True,
+        # Server-side (named) cursors re-read the tenant setting on every fetch, so a tenant
+        # switch inside an .iterator() loop would change what the loop sees. Also required
+        # for PgBouncer. Iterate large tables in pk batches instead.
+        "DISABLE_SERVER_SIDE_CURSORS": True,
     }
 }
 
@@ -105,7 +113,13 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],
+    "EXCEPTION_HANDLER": "apps.core.api.exceptions.api_exception_handler",
+    "DEFAULT_PAGINATION_CLASS": "apps.core.api.pagination.StandardPagination",
 }
+
+# Keys for encrypting secrets in the database (apps/core/crypto.py). Comma-separated; the first
+# key encrypts, all keys decrypt. Required in production; dev/test derive one from SECRET_KEY.
+FIELD_ENCRYPTION_KEYS = env_list("FIELD_ENCRYPTION_KEYS")
 
 # Cookies and browser security that apply everywhere.
 SESSION_COOKIE_HTTPONLY = True

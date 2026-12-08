@@ -5,9 +5,9 @@ Read this first when picking up the project. Updated by the lead at the end of e
 **Last updated:** 2026-12-08
 
 ## Now
-- **Current phase:** none in progress
-- **Next phase:** 0.2 `core`: tenant isolation (waiting for the owner's go-ahead)
-- **Blocked on:** nothing
+- **Current phase:** 0.2 `core` tenant isolation, **built, uncommitted, awaiting the owner's approval** ([report](phase-reports/0.2-core-tenancy.md), branch `phase/0.2-core-tenancy`)
+- **Next phase:** 0.3 `tenants` + `accounts` (after approval)
+- **Blocked on:** owner's review of 0.2
 
 ## Done
 | Phase | Result | Report |
