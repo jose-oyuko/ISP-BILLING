@@ -5,15 +5,16 @@ Read this first when picking up the project. Updated by the lead at the end of e
 **Last updated:** 2026-12-08
 
 ## Now
-- **Current phase:** 0.2 `core` tenant isolation, **built, uncommitted, awaiting the owner's approval** ([report](phase-reports/0.2-core-tenancy.md), branch `phase/0.2-core-tenancy`)
-- **Next phase:** 0.3 `tenants` + `accounts` (after approval)
-- **Blocked on:** owner's review of 0.2
+- **Current phase:** 0.3 `tenants` + `accounts`, in progress (branch `phase/0.3-tenants-accounts`)
+- **Next phase:** 0.4 `audit`
+- **Blocked on:** nothing
 
 ## Done
 | Phase | Result | Report |
 | --- | --- | --- |
 | Planning | Business report, architecture, delivery plan, decision log, design system, standards | [docs/](README.md) |
 | 0.1 Repo and tooling | Merged 2026-12-08, tag `v0.1.1` | [report](phase-reports/0.1-repo-tooling.md) |
+| 0.2 `core` tenant isolation | Merged 2026-12-08, tag `v0.1.2`, CI green | [report](phase-reports/0.2-core-tenancy.md) |
 
 ## Reminders
 - **No commits, pushes, merges or tags until the owner says so** (rule added 2026-12-08).
