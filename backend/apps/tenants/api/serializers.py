@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.core.phones import InvalidPhoneNumber, normalize_phone
+from apps.tenants import services
 from apps.tenants.models import Tenant
 
 
@@ -36,3 +37,7 @@ class TenantSerializer(serializers.ModelSerializer):
             return normalize_phone(value)
         except InvalidPhoneNumber as exc:
             raise serializers.ValidationError(exc.message) from None
+
+    def update(self, instance: Tenant, validated_data: dict) -> Tenant:
+        # Through the service, so the change is audited in the same transaction.
+        return services.update_profile(instance, validated_data, actor=self.context["request"].user)

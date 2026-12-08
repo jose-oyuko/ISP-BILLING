@@ -70,6 +70,8 @@ backend/apps/<app>/
 - Tenant comes from `request.membership`; never accept a tenant ID from the client for scoping.
 - Unauthenticated POSTs: `@method_decorator(csrf_protect, name="dispatch")` + `throttle_scope`.
 - Errors via `DomainError` subclasses or serializer validation, so they use the standard format.
+- Changes go through a service that sends an event in its own `events.py`, synchronously inside the transaction; `audit/receivers.py` records it (D-063). Add a test that the entry appears. Never put secrets in event payloads.
+- Tests that need real commits (`django_db(transaction=True)`) must not write audit entries: the test runner can only empty an empty audit log.
 
 ## 3. Frontend (React / TypeScript)
 

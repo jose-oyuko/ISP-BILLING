@@ -14,8 +14,16 @@ pytestmark = pytest.mark.django_db
 
 
 def test_every_tenant_model_has_row_level_security_forced_with_policy():
-    """Fails if someone adds a TenantModel without enable_tenant_rls() in its migration."""
-    tenant_models = [model for model in apps.get_models() if issubclass(model, TenantModel)]
+    """Fails if a table with a `tenant` column lacks enable_tenant_rls() in its migration.
+
+    Covers TenantModels and tables like the audit log, whose tenant is optional.
+    """
+    tenant_models = [
+        model
+        for model in apps.get_models()
+        if issubclass(model, TenantModel)
+        or any(field.name == "tenant" and field.is_relation for field in model._meta.fields)
+    ]
     assert tenant_models, "expected at least the test Widget model"
 
     problems = []

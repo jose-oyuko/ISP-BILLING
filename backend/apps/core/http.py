@@ -1,5 +1,7 @@
 """HTTP helpers."""
 
+import ipaddress
+
 from django.conf import settings
 from django.http import HttpRequest
 
@@ -11,7 +13,7 @@ def client_ip(request: HttpRequest) -> str:
     from the right in X-Forwarded-For; anything further left was supplied by the client and
     can't be trusted. Must match how DRF's rate limiting identifies clients.
     """
-    remote = request.META.get("REMOTE_ADDR", "")
+    remote = _valid_ip(request.META.get("REMOTE_ADDR", ""))
     proxies = settings.NUM_PROXIES
     if proxies <= 0:
         return remote
@@ -19,4 +21,12 @@ def client_ip(request: HttpRequest) -> str:
     forwarded = [part for part in forwarded if part]
     if not forwarded:
         return remote
-    return forwarded[-min(proxies, len(forwarded))]
+    # A misconfigured proxy count could hand us client-written junk: never pass that on.
+    return _valid_ip(forwarded[-min(proxies, len(forwarded))]) or remote
+
+
+def _valid_ip(value: str) -> str:
+    try:
+        return str(ipaddress.ip_address(value))
+    except ValueError:
+        return ""
