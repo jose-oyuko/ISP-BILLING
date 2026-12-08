@@ -18,6 +18,12 @@ Copy-Item .env.example .env        # local development settings
 .\scripts\dev.ps1 migrate          # create database tables
 ```
 
+Create a first ISP and owner (you'll be asked for the owner's password):
+
+```powershell
+docker compose run --rm web python manage.py create_tenant --name "Kahawa Net" --slug kahawa --owner-email you@example.com
+```
+
 Open http://localhost:8010/health. You should see:
 
 ```json

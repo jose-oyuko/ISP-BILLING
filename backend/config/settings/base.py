@@ -21,7 +21,10 @@ INSTALLED_APPS = [
     # Project apps, added phase by phase (see docs/03-delivery-plan.md).
     "apps.core",
     "apps.tenants",
+    "apps.accounts",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -30,6 +33,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.accounts.middleware.TenantMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -72,6 +76,13 @@ DATABASES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Argon2 first (decision D-024); the others only to verify older hashes.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {
@@ -92,6 +103,21 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
+
+# Number of trusted proxies in front of Django (Caddy in production), so rate limits and
+# login lockout use the real client IP (apps/core/http.py). 0 in development.
+NUM_PROXIES = int(env("NUM_PROXIES", default="0"))
+
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.LockoutModelBackend"]
+
+# Cache: rate limits and login lockout counters.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "KEY_PREFIX": "isp",
+    }
+}
 
 # Celery (decision D-017): Redis as broker, tasks must be idempotent.
 CELERY_BROKER_URL = REDIS_URL
@@ -114,6 +140,12 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.JSONRenderer",
     ],
     "EXCEPTION_HANDLER": "apps.core.api.exceptions.api_exception_handler",
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "10/min",  # per IP; per-account lockout is separate (accounts/lockout.py)
+        "password_reset": "5/hour",
+    },
+    "NUM_PROXIES": NUM_PROXIES,
     "DEFAULT_PAGINATION_CLASS": "apps.core.api.pagination.StandardPagination",
 }
 
@@ -122,12 +154,26 @@ REST_FRAMEWORK = {
 FIELD_ENCRYPTION_KEYS = env_list("FIELD_ENCRYPTION_KEYS")
 
 # Cookies and browser security that apply everywhere.
+SESSION_COOKIE_AGE = 12 * 60 * 60  # staff sign in again after 12 hours
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+
+# Email (password resets now; notifications move to the notifications app in phase 4.1).
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = int(env("EMAIL_PORT", default="587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", default=True)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ISP Billing <no-reply@localhost>")
+
+# Where the dashboard lives, for links in emails.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:8010").rstrip("/")
+PASSWORD_RESET_TIMEOUT = 60 * 60  # reset links work for 1 hour
 
 LOG_LEVEL = env("LOG_LEVEL", default="INFO")
 LOGGING = {

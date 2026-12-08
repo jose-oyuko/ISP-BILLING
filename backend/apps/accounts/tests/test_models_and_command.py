@@ -1,0 +1,137 @@
+import re
+from io import StringIO
+
+import pytest
+from django.conf import settings
+from django.core import mail
+from django.core.exceptions import ValidationError
+from django.core.management import CommandError, call_command
+from django.db import IntegrityError
+
+from apps.accounts.models import Membership, User
+from apps.accounts.roles import Role
+from apps.accounts.tests.factories import UserFactory
+from apps.core.tenancy import tenant_context
+from apps.tenants.models import Tenant
+
+pytestmark = pytest.mark.django_db
+
+
+class TestUser:
+    def test_email_is_stored_lowercase(self):
+        user = User.objects.create_user("  Mary@Example.COM ", "x")
+        assert user.email == "mary@example.com"
+
+    def test_email_is_unique_regardless_of_case(self):
+        User.objects.create_user("mary@example.com", "x")
+        with pytest.raises(IntegrityError):
+            User.objects.create_user("MARY@example.com", "x")
+
+    def test_email_is_required(self):
+        with pytest.raises(ValueError):
+            User.objects.create_user("", "x")
+
+    def test_superuser_flags(self):
+        user = User.objects.create_superuser("root@example.com", "x")
+        assert user.is_staff and user.is_superuser
+
+    def test_user_without_password_cannot_log_in_with_one(self):
+        user = User.objects.create_user("nopass@example.com")
+        assert not user.has_usable_password()
+
+
+def test_production_hashes_passwords_with_argon2():
+    from config.settings import base
+
+    assert base.PASSWORD_HASHERS[0].endswith("Argon2PasswordHasher")
+    assert settings.AUTH_USER_MODEL == "accounts.User"
+
+
+def test_one_membership_per_user_per_isp(tenant_a):
+    user = UserFactory()
+    with tenant_context(tenant_a):
+        Membership.objects.create(user=user, role=Role.OWNER)
+        with pytest.raises(IntegrityError):
+            Membership.objects.create(user=user, role=Role.ADMIN)
+
+
+@pytest.mark.parametrize("pin", ["P051234567X", "A123456789B"])
+def test_valid_kra_pins(pin):
+    Tenant(name="x", slug="x", kra_pin=pin).full_clean()
+
+
+@pytest.mark.parametrize("pin", ["051234567X", "P05123456X", "X051234567Y", "P0512345678"])
+def test_invalid_kra_pins(pin):
+    with pytest.raises(ValidationError):
+        Tenant(name="x", slug="x", kra_pin=pin).full_clean()
+
+
+class TestCreateTenantCommand:
+    def run(self, **options):
+        out = StringIO()
+        call_command("create_tenant", stdout=out, **options)
+        return out.getvalue()
+
+    def test_without_a_terminal_owner_gets_a_link_and_no_password_is_printed(
+        self, api, django_capture_on_commit_callbacks
+    ):
+        with django_capture_on_commit_callbacks(execute=True):
+            output = self.run(name="Kahawa Net", slug="kahawa", owner_email="mary@example.com")
+
+        assert "emailed to mary@example.com" in output
+        link = re.search(r"uid=(?P<uid>[^&\s]+)&token=(?P<token>\S+)", mail.outbox[0].body)
+        new_password = "Owner-Chosen-Secret-1"
+        api.post(
+            "/api/v1/auth/password-reset/confirm",
+            {**link.groupdict(), "new_password": new_password},
+            format="json",
+        )
+        response = api.post(
+            "/api/v1/auth/login",
+            {"email": "mary@example.com", "password": new_password},
+            format="json",
+        )
+        assert response.status_code == 200
+        assert response.json()["tenant"]["slug"] == "kahawa"
+        assert response.json()["role"] == "owner"
+
+    def test_existing_user_is_added_as_owner_without_changing_password(self):
+        user = UserFactory(email="mary@example.com")
+        old_hash = user.password
+
+        output = self.run(name="Second ISP", slug="second", owner_email="MARY@example.com")
+
+        user.refresh_from_db()
+        assert "already had an account" in output
+        assert user.password == old_hash
+
+    def test_duplicate_slug_is_refused(self):
+        self.run(name="A", slug="same", owner_email="a@example.com")
+        with pytest.raises(CommandError):
+            self.run(name="B", slug="same", owner_email="b@example.com")
+        assert not User.objects.filter(email="b@example.com").exists()  # nothing half-created
+
+
+class TestClientIp:
+    def ip(self, settings, proxies, remote="10.0.0.1", forwarded=None):
+        from django.test import RequestFactory
+
+        from apps.core.http import client_ip
+
+        settings.NUM_PROXIES = proxies
+        meta = {"REMOTE_ADDR": remote}
+        if forwarded is not None:
+            meta["HTTP_X_FORWARDED_FOR"] = forwarded
+        return client_ip(RequestFactory().get("/", **meta))
+
+    def test_no_proxy_uses_remote_addr_and_ignores_spoofed_header(self, settings):
+        assert self.ip(settings, 0, forwarded="1.2.3.4") == "10.0.0.1"
+
+    def test_one_proxy_uses_the_address_it_saw(self, settings):
+        assert self.ip(settings, 1, forwarded="6.6.6.6, 41.90.1.2") == "41.90.1.2"
+
+    def test_one_proxy_without_header_falls_back(self, settings):
+        assert self.ip(settings, 1) == "10.0.0.1"
+
+    def test_more_proxies_than_addresses_uses_leftmost(self, settings):
+        assert self.ip(settings, 3, forwarded="41.90.1.2") == "41.90.1.2"

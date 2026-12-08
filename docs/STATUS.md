@@ -5,9 +5,9 @@ Read this first when picking up the project. Updated by the lead at the end of e
 **Last updated:** 2026-12-08
 
 ## Now
-- **Current phase:** 0.3 `tenants` + `accounts`, in progress (branch `phase/0.3-tenants-accounts`)
-- **Next phase:** 0.4 `audit`
-- **Blocked on:** nothing
+- **Current phase:** 0.3 `tenants` + `accounts`, **built, uncommitted, awaiting the owner's approval** ([report](phase-reports/0.3-tenants-accounts.md), branch `phase/0.3-tenants-accounts`)
+- **Next phase:** 0.4 `audit` (after approval)
+- **Blocked on:** owner's review of 0.3
 
 ## Done
 | Phase | Result | Report |
