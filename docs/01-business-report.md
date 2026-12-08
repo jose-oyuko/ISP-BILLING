@@ -13,7 +13,7 @@ We can win in Kenya by being the ISP billing system that never loses a payment. 
 - **Pricing:** match the market rather than undercut it. Charge 3% of hotspot revenue and KES 15 per active PPPoE user, with a free tier for the smallest operators. Compete on outcomes, not on price.
 - **Target:** 50 paying ISPs by the end of the public launch (July 2027) and 300 by the end of 2028. At an average KES 4,000 per ISP, 300 ISPs is about KES 1.2 million monthly recurring revenue.
 
-The existing `jose-oyuko/mikrotik` repo gives a working start for the hotspot captive portal, Kopokopo STK push, vouchers and router command queue. It must be rebuilt as a multi-tenant platform, and its leaked Kopokopo credentials must be rotated first.
+The existing `jose-oyuko/mikrotik` repo gives a working start for the hotspot captive portal, Kopokopo STK push, vouchers and router command queue. It must be rebuilt as a multi-tenant platform; no code or secrets are copied from it unreviewed.
 
 ## Kenya market context
 
@@ -153,7 +153,7 @@ The payments engine is the core of the product. It confirms every M-Pesa payment
 | --- | --- | --- |
 | Django, DRF, captive portal, vouchers, command queue | Keep | Working, tested in the field, familiar to the team |
 | SQLite, one operator per install | Replace with PostgreSQL and a tenant per operator | Thousands of operators on one platform |
-| Hardcoded Kopokopo keys | Move to a secrets vault; rotate now | Keys are public in the repo history |
+| Hardcoded Kopokopo keys | Never copied; secrets kept out of code (old keys no longer in use) | Keys are public in the repo history |
 | Unverified `/api/payed/` callback | Add signature checks and an M-Pesa query before connecting | Stops fake "paid" callbacks |
 | SSE loop holding a worker per payment | Celery workers and Redis | Scales to thousands of payments a minute |
 | No PPPoE, no tests | Add FreeRADIUS, WireGuard, Celery billing jobs, eTIMS client, automated tests | Full ISP billing, safe releases |
@@ -231,7 +231,7 @@ We reach paying customers in seven months and profit in about two years. Each ph
 
 | Phase | Dates | Build | Market | Gate to next phase |
 | --- | --- | --- | --- | --- |
-| 0 · Foundations | Dec 2026 – Jan 2027 | Rotate leaked keys, multi-tenant core, PostgreSQL, secrets vault, CI and tests | Daraja production access, ODPC registration, recruit 10 pilot operators | Pilot operators signed, Daraja production live |
+| 0 · Foundations | Dec 2026 – Jan 2027 | Multi-tenant core, PostgreSQL, secrets vault, CI and tests | Daraja production access, ODPC registration, recruit 10 pilot operators | Pilot operators signed, Daraja production live |
 | 1 · MVP and pilot | Feb – Apr 2027 | Hotspot, PPPoE via FreeRADIUS, STK and paybill, payment recovery, vouchers, SMS | 5–10 operators free in Nairobi and one other town; weekly feedback calls | 99.5% of paid sessions connected within 30 seconds |
 | **2 · Public launch** | **May – Jul 2027** | Invoicing, eTIMS, CA returns, customer portal, migration importer, WhatsApp, status page | Open sign-up, installer partners, switching offer, two pilot case studies | 50 paying ISPs, about KES 200,000 MRR |
 | 3 · Growth | Aug 2027 – Jun 2028 | OLT and TR-069, field technician app, agent sales, USSD, Airtel Money, public API | Field sales in Mombasa, Kisumu, Nakuru, Eldoret and Mt Kenya; distributor bundles | 200 paying ISPs, about KES 800,000 MRR |

@@ -1,0 +1,214 @@
+# Decision Log
+
+Every significant decision, why it was made, and what it rules out. Agents must follow these decisions. To change one, propose it to the project owner first; if approved, mark the old entry **Superseded by D-xxx** and add a new entry. Never edit history silently.
+
+Status values: **Accepted**, **Superseded**, **Proposed** (waiting for the owner).
+
+---
+
+## Product and business
+
+### D-001 Multi-tenant SaaS for Kenyan ISPs
+**Accepted · 2026-12-07**
+One platform serves many ISPs ("tenants"). Each tenant sees only its own data. Benchmarked against ISPman and Centipid.
+*Why:* one system to run and upgrade; matches how competitors sell.
+*Rules out:* separate installs per ISP (except a possible Enterprise dedicated option much later, phase 22).
+
+### D-002 Positioning: "Never lose a shilling, never fail an audit"
+**Accepted · 2026-12-07**
+We compete on payment-to-connection reliability and Kenyan compliance (KRA eTIMS, CA returns, Data Protection Act).
+*Consequence:* the payments, radius and compliance apps get the highest quality bar.
+
+### D-003 Pricing model for tenants
+**Accepted · 2026-12-07**
+Starter free (up to 10 PPPoE/static users and KES 5,000 hotspot revenue a month). Growth: 3% of hotspot revenue capped at KES 15,000, plus KES 15 per active PPPoE/static user, minimum KES 500. Business: KES 25,000 flat up to 1,500 users, then KES 12 per user. Enterprise: custom.
+See [01-business-report.md](01-business-report.md).
+
+### D-004 We never hold customer money
+**Accepted · 2026-12-07**
+Each tenant connects its own paybill, till or Kopokopo account. Money goes straight to the tenant. We only observe and act on payments.
+*Why:* avoids needing a Central Bank payment licence; builds trust.
+*Rules out:* a shared platform paybill that pays tenants out.
+
+### D-005 Old repo is reference only
+**Accepted · 2026-12-07, updated 2026-12-08**
+`github.com/jose-oyuko/mikrotik` is used for ideas and code patterns (portal, vouchers, command queue). Its git history is not copied. Its old Kopokopo keys are no longer in use (owner confirmed 2026-12-08), so no rotation is needed, but no code or secrets are copied from it unreviewed.
+
+---
+
+## Architecture
+
+### D-010 Backend: Django 5 + Django REST Framework, Python 3.12
+**Accepted · 2026-12-07**
+*Why:* matches the reference repo and the owner's skills; batteries included (admin, auth, ORM, migrations).
+
+### D-011 Shape: modular monolith
+**Accepted · 2026-12-07**
+One Django project, one database, about 15 apps, deployed as one unit (web + Celery workers + Celery Beat), plus FreeRADIUS.
+*Why:* solo developer; microservices would add cost with no benefit at our size.
+
+### D-012 App layers and dependency direction
+**Accepted · 2026-12-07**
+
+```
+Layer 4  Insight      reports  compliance  support
+Layer 3  Money        billing  payments
+Layer 2  Product      hotspot  catalog  customers
+Layer 1  Network      radius  network
+Layer 0  Foundation   core  tenants  accounts  audit  notifications
+```
+
+An app may import from its own layer's lower neighbours and from lower layers. It must never import from a higher layer. Within layer 3, `billing` may call `payments`, not the reverse. Within layer 2, `hotspot` may call `catalog` and `customers`. Within layer 1, `radius` may call `network`.
+
+### D-013 How apps talk to each other
+**Accepted · 2026-12-07**
+1. **Service functions** (`<app>/services.py`) for calls downward. Never write to another app's models directly.
+2. **Events** for news travelling upward or sideways: Django signals defined in `<app>/events.py`, sent only after the database transaction commits (`transaction.on_commit`). Example: `payments` sends `payment_applied`; `billing`, `notifications`, `compliance` and `audit` listen.
+3. **Celery tasks** for anything slow, external, scheduled, or retried.
+4. **Shared database tables** only for FreeRADIUS (`radcheck`, `radreply`, `radacct`, `nas`), written only by the `radius` app.
+
+### D-014 Database: PostgreSQL 16
+**Accepted · 2026-12-07**
+One cluster, shared schema. Redis 7 for Celery broker and cache only (never the only copy of business data).
+
+### D-015 Tenant isolation: `tenant_id` + Row-Level Security
+**Accepted · 2026-12-07**
+Every tenant-owned table inherits `core.TenantModel` (a `tenant` foreign key). Middleware sets the current tenant on the database connection; PostgreSQL RLS policies block rows from other tenants even if a query forgets to filter. Platform-level tables (tenants list, platform billing) are separate and only reachable by platform staff.
+*Rules out:* schema-per-tenant and database-per-tenant.
+
+### D-016 Primary keys
+**Accepted · 2026-12-08**
+UUID (v4) primary keys on all business models. Human-friendly numbers (customer account numbers like `KN4821`, invoice numbers) are separate fields.
+*Why:* IDs in URLs cannot be guessed or counted; simple and consistent.
+
+### D-017 Background jobs: Celery + Redis, Celery Beat for schedules
+**Accepted · 2026-12-07**
+All tasks are idempotent and safe to retry. Times scheduled in EAT.
+
+### D-018 Network AAA: FreeRADIUS 3 with the SQL module (pull model)
+**Accepted · 2026-12-07**
+Routers ask RADIUS whether a user may connect. Payment results become `radcheck`/`radreply` rows. CoA/Disconnect (RFC 5176, UDP 3799) for immediate changes.
+*Why:* logins never depend on us reaching the router.
+*Rules out:* logging users in by pushing RouterOS API commands (the old repo's method).
+
+### D-019 Router link: WireGuard tunnel per router, RouterOS 7.x only
+**Accepted · 2026-12-07**
+Each router gets a WireGuard peer and a `/32` from `10.64.0.0/16`. RADIUS, CoA and RouterOS API (API-SSL, `librouteros`) run over the tunnel only. Onboarding is a one-line `/tool fetch` + `/import`.
+*Rules out:* RouterOS 6 support; routers exposed on public IPs.
+
+### D-020 Router commands queue
+**Accepted · 2026-12-07**
+`network.RouterCommand` (queued → sent → done/failed, attempts, last_error) for disconnects, live stats, backups and config changes. Never used for normal logins (see D-018).
+
+### D-021 Captive portal is server-rendered
+**Accepted · 2026-12-07**
+Plain Django templates, minimal CSS and a small amount of vanilla JavaScript; total page weight under 100 KB.
+*Why:* must load fast on cheap phones behind a walled garden.
+
+### D-022 Frontend: React + Vite + TypeScript
+**Accepted · 2026-12-07**
+Two apps: `frontend/dashboard` (operators) and later `frontend/customer-portal` (subscribers). Libraries: Tailwind CSS, shadcn/ui (Radix), TanStack Query, TanStack Table, React Router, React Hook Form + Zod, Recharts. Package manager: npm.
+
+### D-023 API style
+**Accepted · 2026-12-08**
+REST under `/api/v1/`. OpenAPI schema generated by drf-spectacular. The frontend generates TypeScript types from the schema (openapi-typescript); no hand-written duplicate types. Lists are paginated. Errors use one consistent JSON shape: `{"error": {"code": "...", "message": "...", "fields": {...}}}`.
+
+### D-024 Authentication
+**Accepted · 2026-12-08**
+Staff: Django session cookies (HttpOnly, Secure, SameSite=Lax) with CSRF protection; the dashboard is served from the same site as the API. Passwords hashed with Argon2. TOTP two-factor login (required for Owner and Admin roles). No auth tokens in browser local storage. API tokens only for machine integrations (later, phase 19).
+Subscribers (customer portal): phone number + SMS one-time code.
+
+### D-025 Staff roles
+**Accepted · 2026-12-07**
+Owner, Admin, Finance, Support, Technician, Read-only. Permissions are checked in the API on every endpoint, not only hidden in the UI.
+
+---
+
+## Money and payments
+
+### D-030 Money as integer cents
+**Accepted · 2026-12-07**
+All amounts are `amount_cents` integers in KES (KES 20 = `2000`). No floats, ever. Currency stored alongside for future regional expansion (phase 21).
+
+### D-031 Payment pipeline
+**Accepted · 2026-12-07**
+Receive → save raw `PaymentEvent` → reply OK fast → Celery processes → normalise to `Payment` (unique on channel + provider receipt) → match → allocate → send `payment_applied`. States: received, matched, applied, unmatched, assigned, reversed.
+See [02-technical-requirements-architecture.md](02-technical-requirements-architecture.md) section 6.
+
+### D-032 Payment matching order
+**Accepted · 2026-12-07**
+1. STK request ID → our `Checkout`. 2. Account number → `Customer`. 3. Phone number → `Customer`. 4. Otherwise the Unmatched inbox. Wrong amounts go to the customer's wallet; never dropped.
+
+### D-033 Missed-callback recovery
+**Accepted · 2026-12-07**
+STK Push Query at 20 s, 45 s, 90 s, 5 min, then hourly for 24 h. Nightly reconciliation against provider records.
+
+### D-034 Callback verification
+**Accepted · 2026-12-07**
+Daraja (unsigned): secret token per channel in the callback URL, Safaricom source IP allow-list, and STK results confirmed by query before activation. Kopokopo: verify `X-KopoKopo-Signature` HMAC.
+
+### D-035 Wallet is a ledger
+**Accepted · 2026-12-07**
+Wallet balance is the sum of immutable `WalletEntry` rows. Corrections are new entries, never edits.
+
+---
+
+## Infrastructure and operations
+
+### D-040 Hosting in Kenya
+**Accepted · 2026-12-07**
+Kenyan data centre or cloud. Provider to be chosen (open question Q4).
+
+### D-041 Deployment: Docker Compose, then grow
+**Accepted · 2026-12-07**
+Pilot: 2 VMs with Docker Compose, Caddy for TLS. Later stages split services across VMs (see architecture doc section 10). Local development uses the same Docker Compose services (Docker Desktop with WSL2 on the owner's Windows machine).
+
+### D-042 Tooling
+**Accepted · 2026-12-08**
+Python dependencies with uv (`pyproject.toml` + lock file). Lint and format with ruff. Tests with pytest + factory_boy. pre-commit hooks including secret scanning. GitHub Actions CI. Sentry for errors. Structured JSON logs.
+
+### D-043 Time and locale
+**Accepted · 2026-12-08**
+Store times in UTC (`USE_TZ=True`), display in Africa/Nairobi (EAT). Phones stored as E.164 digits (`254712345678`), shown as `0712 345 678`. English and Kiswahili for anything a subscriber sees.
+
+### D-044 No hard deletes of business records
+**Accepted · 2026-12-08**
+Customers, plans, routers and similar records are archived (status field), not deleted. Money records and audit logs are never deleted. Personal data is erased only through the data protection process (phase 10.3), which anonymises rather than breaks money history.
+
+---
+
+## Design
+
+### D-050 Dashboard design direction A: "Calm fintech"
+**Accepted · 2026-12-08**
+White background, one strong brand colour, large clear numbers, generous spacing; inspired by Stripe Dashboard and Mercury. Light theme first; dark theme later. Details in [05-design-system.md](05-design-system.md).
+
+### D-051 Captive portal style
+**Accepted · 2026-12-08**
+Tenant's logo and brand colour on white, big package cards ("KES 20 · 1 hour"), English/Kiswahili switch, system fonts.
+
+---
+
+## Ways of working
+
+### D-060 Phase-gated delivery
+**Accepted · 2026-12-08**
+One phase at a time: brief → build on a branch → test → written report → owner approval → merge. No work from later phases. See [03-delivery-plan.md](03-delivery-plan.md).
+
+### D-061 Multi-agent work
+**Accepted · 2026-12-08**
+A lead session builds and integrates. Extra agents only for clearly separable work, each in its own git worktree with named folder ownership. Only the lead merges and only after the full test suite passes. See [06-engineering-standards.md](06-engineering-standards.md) section 8.
+
+---
+
+## Open questions (need the owner's decision)
+
+| # | Question | Needed by |
+| --- | --- | --- |
+| Q1 | Product name and brand colour | Phase 0.5 (working name until then: "ISP Billing") |
+| Q2 | eTIMS: become a KRA-certified integrator, or partner with one? | Phase 10.1 |
+| Q3 | CA quarterly return template and exact fields | Phase 10.2 |
+| Q4 | Hosting provider in Kenya | Phase 8.1 |
+| Q5 | Data retention periods (legal advice) | Phase 10.3 |
+| Q6 | SMS provider and sender ID | Phase 4.1 |
+| Q7 | Default payment channel for small operators: Daraja direct or Kopokopo? | Phase 3.2 |

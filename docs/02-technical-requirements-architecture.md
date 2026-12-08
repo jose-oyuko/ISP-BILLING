@@ -4,6 +4,8 @@ As of 7 December 2026 · Companion to [01-business-report.md](01-business-report
 
 ## 1. Decisions
 
+Summary only. The full, binding list is in [04-decision-log.md](04-decision-log.md).
+
 | Area | Decision | Reason |
 | --- | --- | --- |
 | Backend | Django 5 + Django REST Framework | Reuses the `jose-oyuko/mikrotik` code (portal, vouchers, command queue) |
@@ -98,7 +100,33 @@ flowchart LR
 | `reports` | Dashboard metrics, revenue, ARPU, churn, exports | 1 |
 | `support` | Tickets, outage broadcasts | 2 |
 
-Rule: apps talk to each other through service functions (`payments.services.apply_payment(...)`), never by reaching into another app's models for writes.
+### Layers
+
+Apps are arranged in layers. An app may call apps in lower layers, never higher ones (decision D-012).
+
+```text
+Layer 4  Insight      reports   compliance   support
+Layer 3  Money        billing ──► payments
+Layer 2  Product      hotspot ──► catalog    customers
+Layer 1  Network      radius ──► network
+Layer 0  Foundation   core   tenants   accounts   audit   notifications
+```
+
+### How apps talk to each other (D-013)
+
+1. **Service functions, downward.** Each app exposes `services.py` (and `selectors.py` for reads). Example: `billing` calls `radius.services.sync_subscription(sub)`. No app writes another app's models.
+2. **Events, upward or sideways.** An app announces what happened with a signal from its `events.py`, sent after the transaction commits. Example: `payments` sends `payment_applied`; `billing` extends the subscription, `notifications` sends the receipt, `compliance` queues eTIMS, `audit` records it. `payments` never needs to know who listens.
+3. **Celery tasks** for anything slow, external, scheduled or retried (M-Pesa, SMS, eTIMS, router commands, STK status queries).
+4. **Shared tables for FreeRADIUS.** Only `radius` writes `radcheck`/`radreply`/`nas`; FreeRADIUS reads them and writes `radacct`.
+
+### Processes
+
+| Process | Role |
+| --- | --- |
+| Web (Django + DRF) | API, captive portal, provider callbacks, serves the built dashboard |
+| Celery workers | Background and external work |
+| Celery Beat | Schedules: billing run, expiry, recovery queries, reconciliation |
+| FreeRADIUS | Answers routers from the RADIUS tables |
 
 ## 5. Data model (core entities)
 
@@ -234,7 +262,8 @@ The repo's command queue survives as `network.RouterCommand`: `type`, `params`, 
 
 ## 9. Security requirements
 
-- Rotate the Kopokopo keys leaked in the old repo before anything else, and do not copy that history into the new repo.
+- Do not copy the old repo's git history or any secrets from it (its old Kopokopo keys are no longer in use).
+- Staff authentication: session cookies (HttpOnly, Secure, SameSite=Lax) with CSRF; no tokens in browser storage (D-024).
 - All provider callbacks are idempotent, verified (signature, token, IP), and confirmed by a provider query before activation above a configurable amount.
 - Staff roles: Owner, Admin, Finance, Support, Technician, Read-only; permission checks in the API, not just the UI.
 - Tenant isolation: `TenantMiddleware` sets `app.tenant_id` on the database connection; RLS policies on every tenant table; automated tests try cross-tenant access on every endpoint.
@@ -276,8 +305,17 @@ ISP-BILLING/
     wireguard/
     mikrotik/            # onboarding .rsc templates
   docs/
+    README.md                     # reading order
+    STATUS.md                     # current phase
     01-business-report.md
     02-technical-requirements-architecture.md
+    03-delivery-plan.md           # all phases
+    04-decision-log.md
+    05-design-system.md
+    06-engineering-standards.md
+    phase-reports/
+  CLAUDE.md                       # rules for agents
+  AGENTS.md                       # points to CLAUDE.md
 ```
 
 ## 12. Testing
@@ -287,25 +325,12 @@ ISP-BILLING/
 - **RADIUS integration test**: FreeRADIUS in Docker, `radclient` sends Access-Request and accounting packets against the test database.
 - **Router lab**: a MikroTik CHR (Cloud Hosted Router) VM runs the onboarding script and a real hotspot login in CI nightly.
 - **Tenant isolation tests** on every API endpoint.
-- **Coverage target**: 90% on `payments`, `billing`, `radius`; 70% overall.
+- **Coverage target**: 95% on `payments`; 90% on `billing` and `radius`; 80% on other apps.
 
-## 13. Build plan for Phases 0 and 1 (solo developer)
+## 13. Build plan
 
-| Week | Milestone | Done when |
-| --- | --- | --- |
-| 1 | Repo, Docker Compose, CI, settings, `core`, `tenants`, `accounts`, `audit` | Staff can sign up an operator and log in with 2FA |
-| 2–3 | `catalog`, `customers`, `network` with WireGuard onboarding script | A CHR router onboards with one pasted line |
-| 4–5 | `radius` with FreeRADIUS SQL, PPPoE auth and accounting, CoA disconnect | A PPPoE client connects at the plan's speed; expiry disconnects it |
-| 6–8 | `payments`: Daraja and Kopokopo clients, raw events, matching, STK query recovery, unmatched queue, simulator tests | All payment simulator scenarios pass |
-| 9–10 | `hotspot`: captive portal (port from repo), grants, MAC auth, code re-login | Phone buys a package and is online within 30 s on the lab router |
-| 11 | `notifications` (SMS), `reports` dashboard basics, React dashboard shell | Operator sees revenue, active users, unmatched payments |
-| 12 | Hardening, backups, monitoring, pilot onboarding | First pilot operator live |
+Superseded by the phase-by-phase plan in [03-delivery-plan.md](03-delivery-plan.md), which covers the whole project.
 
 ## 14. Open questions
 
-1. **eTIMS route**: become a KRA-certified third-party integrator ourselves, or partner with an existing certified integrator for Phase 2?
-2. **CA returns**: get the exact quarterly return template and fields from the CA, or from a licensed pilot operator.
-3. **Daraja onboarding**: do most target operators already have their own Daraja app and shortcode, or should Kopokopo be the default channel for small operators?
-4. **Hosting provider**: which Kenyan data centre or cloud (price, managed PostgreSQL, IPv4 availability, DDoS protection)?
-5. **Data retention**: confirm with a lawyer how long session and IP logs must be kept, and the maximum we may keep them.
-6. **SMS provider** and sender ID approval timelines.
+Tracked in [04-decision-log.md](04-decision-log.md#open-questions-need-the-owners-decision) (Q1–Q7).
