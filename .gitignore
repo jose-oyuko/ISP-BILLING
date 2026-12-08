@@ -1,0 +1,40 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+backend/staticfiles/
+
+# Node (frontend, from phase 0.5)
+node_modules/
+dist/
+.vite/
+playwright-report/
+test-results/
+
+# Data that must never be committed: dumps and router backups can hold secrets
+*.sql
+*.dump
+*.backup
+backups/
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json

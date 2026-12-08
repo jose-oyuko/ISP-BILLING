@@ -1,0 +1,12 @@
+# Store text with LF line endings everywhere. Windows CRLF breaks shell scripts in Docker
+# containers and MikroTik .rsc scripts.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

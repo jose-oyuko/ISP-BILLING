@@ -1,0 +1,50 @@
+[project]
+name = "isp-billing"
+version = "0.1.0"
+description = "Multi-tenant ISP billing platform for Kenyan ISPs"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.2,<5.3",                # 5.2 is the LTS release (supported to April 2028)
+    "djangorestframework>=3.15",
+    "psycopg[binary]>=3.2",
+    "redis>=5.0",
+    "celery>=5.4",
+    "gunicorn>=23.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+    "pytest-cov>=6.0",
+    "factory-boy>=3.3",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+# E/W/F: pycodestyle + pyflakes, I: import order, B: likely bugs, UP: modern syntax,
+# DJ: Django rules, S: security (bandit), SIM: simpler code.
+select = ["E", "W", "F", "I", "B", "UP", "DJ", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"]   # asserts and dummy passwords are fine in tests
+"tests/**" = ["S101", "S105", "S106", "S603"]
+
+[tool.pytest.ini_options]
+# --ds on the command line wins over the DJANGO_SETTINGS_MODULE environment variable,
+# so tests always use test settings, even inside the dev container.
+addopts = "--ds=config.settings.test --strict-markers -q"
+python_files = ["test_*.py"]
+testpaths = ["tests", "apps"]
+
+[tool.coverage.run]
+source = ["config", "apps"]
+omit = ["*/migrations/*", "*/tests/*", "config/wsgi.py", "config/asgi.py"]

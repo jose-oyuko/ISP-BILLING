@@ -57,7 +57,7 @@ Each phase lists:
 ### 0.1 Repo and tooling
 - **Goal:** an empty but runnable project with all quality tooling in place.
 - **Needs:** nothing.
-- **Infra:** repo layout (see architecture doc section 11); `infra/docker-compose.yml` with PostgreSQL 16, Redis 7, Django web, Celery worker, Celery Beat; `.env.example`; `.gitignore`; `.editorconfig`.
+- **Infra:** repo layout (see architecture doc section 11); `compose.yaml` with PostgreSQL 16, Redis 7, Django web, Celery worker, Celery Beat; `.env.example`; `.gitignore`; `.editorconfig`.
 - **BE:** Django project in `backend/config/` with split settings (base, dev, test, prod) read from environment; `/health` endpoint checking database and Redis; uv + `pyproject.toml`; ruff config; pytest + pytest-django + factory_boy; structured logging.
 - **Tooling:** pre-commit (ruff, secret scan, trailing whitespace); GitHub Actions CI running lint and tests against a real PostgreSQL service; `Makefile` or `scripts/` with `up`, `test`, `lint`, `migrate`.
 - **Docs:** `README.md` quick start on Windows + Docker Desktop.

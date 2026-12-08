@@ -74,14 +74,27 @@ Django 5 + DRF (Python 3.12, uv, ruff, pytest) · PostgreSQL 16 with RLS · Redi
 
 - The lead session owns the phase, merges, and talks to the owner.
 - Every writing agent works in its **own git worktree and branch**, and may change only the folders named in its task.
-- Only the lead edits shared files: `backend/config/**`, root URLs, `infra/docker-compose*.yml`, dependency files and locks, `CLAUDE.md`, `AGENTS.md`, `docs/04-decision-log.md`, `docs/STATUS.md`.
+- Only the lead edits shared files: `backend/config/**`, root URLs, `compose*.yaml`, dependency files and locks, `CLAUDE.md`, `AGENTS.md`, `docs/04-decision-log.md`, `docs/STATUS.md`.
 - One agent per app creates migrations in a phase.
 - Parallel backend/frontend work starts only after the lead commits the API contract (OpenAPI).
 - Agents hand back: changes, files, test output, open issues. They never merge to `main` and never start a phase.
 
 ## Commands
 
-To be filled in by phase 0.1 (start, test, lint, migrate).
+Everything runs in Docker (see [README.md](README.md)). From the repo root:
+
+| Task | Command |
+| --- | --- |
+| Start stack | `docker compose up -d --build` (PowerShell helper: `.\scripts\dev.ps1 up`) |
+| Tests | `docker compose run --rm web pytest` (add `--cov` for coverage) |
+| Lint / format | `docker compose run --rm web ruff check .` · `ruff format .` |
+| Migrations | `docker compose run --rm web python manage.py makemigrations` / `migrate` |
+| Missing-migration check | `docker compose run --rm web python manage.py makemigrations --check --dry-run --settings=config.settings.test` |
+| All pre-commit hooks | `uvx pre-commit run --all-files` |
+
+Local URLs: app http://localhost:8010 (health at `/health`), PostgreSQL on `localhost:15432`. Non-default host ports because the owner's machine already runs PostgreSQL on 5432/5433, Redis on 6379 and another app on 8000. Redis has no host port.
+
+Settings: `config.settings.dev|test|prod`, all values from environment (`.env`, copied from `.env.example`). Tests always use `config.settings.test` (forced by `--ds` in `pyproject.toml`).
 
 ## Environment
 

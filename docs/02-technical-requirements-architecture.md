@@ -299,8 +299,8 @@ ISP-BILLING/
   frontend/
     dashboard/           # React + Vite + TypeScript, operator app
     customer-portal/     # React, subscriber self-service
+  compose.yaml                    # local development stack (repo root)
   infra/
-    docker-compose.yml
     freeradius/          # sql module config, queries, dictionary.mikrotik
     wireguard/
     mikrotik/            # onboarding .rsc templates

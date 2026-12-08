@@ -168,7 +168,7 @@ The lead session (the one talking to the owner) owns the phase. Extra agents are
 
 1. **Own worktree, own branch.** Every writing agent works in a separate git worktree (`isolation: "worktree"`). Two agents never share a working folder.
 2. **Named ownership.** The task given to an agent lists exactly which folders it may change. Everything else is read-only for it.
-3. **Lead-owned shared files.** Only the lead edits: `backend/config/**`, root `urls.py`, `infra/docker-compose*.yml`, `pyproject.toml`/lock, `package.json`/lock, `CLAUDE.md`, `docs/04-decision-log.md`, `docs/STATUS.md`. Agents that need a change there describe it in their handback.
+3. **Lead-owned shared files.** Only the lead edits: `backend/config/**`, root `urls.py`, `compose*.yaml`, `pyproject.toml`/lock, `package.json`/lock, `CLAUDE.md`, `docs/04-decision-log.md`, `docs/STATUS.md`. Agents that need a change there describe it in their handback.
 4. **Migrations.** Only one agent creates migrations for a given app in a phase. The lead fixes migration ordering when merging.
 5. **Contract first.** Before parallel backend/frontend work, the lead writes the API contract (endpoints, request/response shapes) and commits the OpenAPI schema. Both sides build against it; changes go through the lead.
 6. **Self-contained tasks.** Each agent gets: the goal, the files it owns, the relevant docs to read (this file, CLAUDE.md, the phase in 03), the tests that define "done", and what to return.

@@ -175,6 +175,10 @@ Store times in UTC (`USE_TZ=True`), display in Africa/Nairobi (EAT). Phones stor
 **Accepted · 2026-12-08**
 Customers, plans, routers and similar records are archived (status field), not deleted. Money records and audit logs are never deleted. Personal data is erased only through the data protection process (phase 10.3), which anonymises rather than breaks money history.
 
+### D-045 Local stack layout and ports
+**Accepted · 2026-12-08** (phase 0.1)
+The development stack is `compose.yaml` at the repo root (so plain `docker compose` works without flags), not `infra/docker-compose.yml`. Host ports are set in `.env`: web `8010`, PostgreSQL `15432`; Redis is not exposed. The owner's machine already uses 5432, 5433, 6379 and 8000. Django 5.2 (LTS, supported to April 2028) is the pinned Django line.
+
 ---
 
 ## Design
