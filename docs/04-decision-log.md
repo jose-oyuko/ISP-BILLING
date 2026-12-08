@@ -63,7 +63,7 @@ An app may import from its own layer's lower neighbours and from lower layers. I
 ### D-013 How apps talk to each other
 **Accepted · 2026-12-07**
 1. **Service functions** (`<app>/services.py`) for calls downward. Never write to another app's models directly.
-2. **Events** for news travelling upward or sideways: Django signals defined in `<app>/events.py`, sent only after the database transaction commits (`transaction.on_commit`). Example: `payments` sends `payment_applied`; `billing`, `notifications`, `compliance` and `audit` listen.
+2. **Events** for news travelling upward or sideways: Django signals defined in `<app>/events.py`, sent only after the database transaction commits (`transaction.on_commit`). Example: `payments` sends `payment_applied`; `billing`, `notifications` and `compliance` listen. **Exception (D-063):** events the audit log records are sent synchronously, inside the transaction.
 3. **Celery tasks** for anything slow, external, scheduled, or retried.
 4. **Shared database tables** only for FreeRADIUS (`radcheck`, `radreply`, `radacct`, `nas`), written only by the `radius` app.
 
@@ -132,6 +132,14 @@ Subscribers (customer portal): phone number + SMS one-time code.
 ### D-047 Users and memberships
 **Accepted · 2026-12-08** (phase 0.3)
 `User` is platform-level (email login, case-insensitive). A `Membership` links a user to an ISP with one role and is tenant-owned (RLS). One person can work for several ISPs and chooses one after login; with exactly one, it's selected automatically. Our own team are `is_staff` users without memberships. Endpoints check named capabilities (`Can("tenant.update")`) mapped to roles in `apps/accounts/roles.py`, never roles directly.
+
+### D-063 Audit log: written in the same transaction, append-only
+**Accepted · 2026-12-08** (phase 0.4, owner's choice; amends D-013 for audit)
+- **Same transaction.** Events that the audit log records are sent synchronously, inside the transaction that makes the change. The audit receiver lets errors propagate, so a change and its audit entry are saved together or not at all. Other listeners still use after-commit events (D-013).
+- **Append-only.** Entries are never changed or deleted (D-044). PostgreSQL triggers refuse UPDATE and DELETE, and refuse TRUNCATE unless the log is already empty (Django's test runner empties tables after real-transaction tests). The model and queryset refuse too, so mistakes fail early. Tenants and users with audit entries can't be deleted. Until the runtime/migration role split (D-046, phases 8.1/8.3), the app's role owns the table and could drop the triggers, so the guard stops mistakes, not a compromised app.
+- **Who sees what.** Entries belong to an ISP and are protected by RLS like tenant data. Security events with no ISP (a failed login for an unknown email, a login by platform staff) have an empty tenant and are visible only to platform code (`unscoped()`). A login, failed login or password reset by a staff member who hasn't chosen an ISP yet is recorded for each ISP they work in. The time is always set when the entry is saved; callers can't choose it. The typed email of an unknown account isn't stored, because people sometimes type a password into that box.
+- **Content.** Each entry holds the ISP, actor, action (`auth.login`, `staff.added`, `tenant.updated`...), object, before/after (changed fields only), details, IP, user agent and request ID. Keys that look secret (password, token, secret, otp, api_key...) are always redacted.
+- **Access.** `GET /api/v1/audit` (capability `audit.view`: owners and admins), read-only, newest first, with filters.
 
 ### D-025 Staff roles
 **Accepted · 2026-12-07**

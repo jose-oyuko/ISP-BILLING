@@ -23,6 +23,7 @@ CAPABILITIES: dict[str, frozenset[Role]] = {
     "tenant.view": ALL_ROLES,
     "tenant.update": MANAGERS,
     "staff.view": MANAGERS,
+    "audit.view": MANAGERS,
 }
 
 

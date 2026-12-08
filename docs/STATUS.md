@@ -5,9 +5,9 @@ Read this first when picking up the project. Updated by the lead at the end of e
 **Last updated:** 2026-12-08
 
 ## Now
-- **Current phase:** 0.3 `tenants` + `accounts`, **built, uncommitted, awaiting the owner's approval** ([report](phase-reports/0.3-tenants-accounts.md), branch `phase/0.3-tenants-accounts`)
-- **Next phase:** 0.4 `audit` (after approval)
-- **Blocked on:** owner's review of 0.3
+- **Current phase:** 0.4 `audit`, **built, uncommitted, awaiting the owner's approval** ([report](phase-reports/0.4-audit.md), branch `phase/0.4-audit`)
+- **Next phase:** 0.5 design system and dashboard shell (needs Q1: product name and brand colour)
+- **Blocked on:** owner's review of 0.4
 
 ## Done
 | Phase | Result | Report |
@@ -15,6 +15,7 @@ Read this first when picking up the project. Updated by the lead at the end of e
 | Planning | Business report, architecture, delivery plan, decision log, design system, standards | [docs/](README.md) |
 | 0.1 Repo and tooling | Merged 2026-12-08, tag `v0.1.1` | [report](phase-reports/0.1-repo-tooling.md) |
 | 0.2 `core` tenant isolation | Merged 2026-12-08, tag `v0.1.2`, CI green | [report](phase-reports/0.2-core-tenancy.md) |
+| 0.3 `tenants` + `accounts` | Merged 2026-12-08, tag `v0.1.3`, CI green | [report](phase-reports/0.3-tenants-accounts.md) |
 
 ## Reminders
 - **No commits, pushes, merges or tags until the owner says so** (rule added 2026-12-08).

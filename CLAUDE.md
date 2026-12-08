@@ -29,7 +29,7 @@ Django 5 + DRF (Python 3.12, uv, ruff, pytest) · PostgreSQL 16 with RLS · Redi
 - Apps live in `backend/apps/<app>/`. Layers (D-012), never import upward:
   `core tenants accounts audit notifications` → `network radius` → `customers catalog hotspot` → `payments billing` → `reports compliance support`.
 - Other apps are used only through their `services.py` / `selectors.py`. Never write another app's models.
-- Upward news goes by events in `events.py`, sent with `apps.core.events.on_commit` (keeps the tenant context; never plain `transaction.on_commit` for tenant work). Receivers are idempotent.
+- Upward news goes by events in `events.py`, sent with `apps.core.events.on_commit` (keeps the tenant context; never plain `transaction.on_commit` for tenant work). Receivers are idempotent. Exception: changes the audit log records send their events synchronously inside the transaction (D-063).
 - Slow, external, scheduled or retried work goes in Celery tasks (idempotent, pass IDs).
 - Views thin → services hold logic → models hold data.
 - Every tenant-owned model inherits `apps.core.models.TenantModel` and its creating migration calls `enable_tenant_rls("<table>")` (a test enforces this). Celery tasks take `tenant_id` and run inside `tenant_context()`. `unscoped()` only for justified platform-level work. The app's DB role must never be a superuser (check `core.E001`).

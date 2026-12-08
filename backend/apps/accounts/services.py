@@ -16,7 +16,7 @@ from django.http import HttpRequest
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 
-from apps.accounts import lockout
+from apps.accounts import events, lockout
 from apps.accounts.exceptions import (
     AccountLocked,
     InvalidCredentials,
@@ -29,6 +29,7 @@ from apps.accounts.roles import Role, capabilities_for
 from apps.accounts.tasks import send_password_reset_email
 from apps.core.exceptions import DomainError
 from apps.core.tenancy import tenant_context, unscoped
+from apps.tenants import services as tenants
 from apps.tenants.models import Tenant
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,10 @@ def active_memberships_for(user: User) -> list[Membership]:
             .exclude(tenant__status=Tenant.Status.SUSPENDED)
             .order_by("tenant__name")
         )
+
+
+def find_user(email: str) -> User | None:
+    return User.objects.filter(email=email.strip().lower()).first()
 
 
 def get_active_membership(user: User, tenant_id: UUID | str) -> Membership | None:
@@ -115,13 +120,17 @@ def log_in(request: HttpRequest, email: str, password: str) -> SessionInfo:
 
     memberships = active_memberships_for(user)
     if not memberships and not user.is_staff:
+        events.login_refused.send(sender=User, user=user, reason="no_access")
         raise NoAccess()
 
-    login(request, user)  # also rotates the session key (prevents session fixation)
-
     membership = memberships[0] if len(memberships) == 1 else None
-    if membership:
-        request.session[SESSION_TENANT_KEY] = str(membership.tenant_id)
+    with transaction.atomic():
+        login(request, user)  # also rotates the session key (prevents session fixation)
+        if membership:
+            request.session[SESSION_TENANT_KEY] = str(membership.tenant_id)
+        events.logged_in.send(
+            sender=User, user=user, tenant_id=membership.tenant_id if membership else None
+        )
     return SessionInfo(user=user, membership=membership, memberships=memberships)
 
 
@@ -129,7 +138,9 @@ def select_tenant(request: HttpRequest, user: User, tenant_id: UUID | str) -> Se
     membership = get_active_membership(user, tenant_id)
     if membership is None:
         raise TenantNotAvailable()
-    request.session[SESSION_TENANT_KEY] = str(membership.tenant_id)
+    with transaction.atomic():
+        request.session[SESSION_TENANT_KEY] = str(membership.tenant_id)
+        events.tenant_selected.send(sender=User, user=user, tenant_id=membership.tenant_id)
     return SessionInfo(user=user, membership=membership, memberships=active_memberships_for(user))
 
 
@@ -143,8 +154,8 @@ def describe_session(user: User, membership: Membership | None) -> SessionInfo:
 def request_password_reset(email: str) -> None:
     """Queue a reset email if the account exists. Callers always get the same answer, and the
     email is sent in the background (no timing or error differences)."""
-    user = User.objects.filter(email=email.strip().lower(), is_active=True).first()
-    if user is None:
+    user = find_user(email)
+    if user is None or not user.is_active:
         return
     try:
         send_password_reset_email.delay(str(user.pk))
@@ -169,8 +180,10 @@ def confirm_password_reset(uid: str, token: str, new_password: str, ip: str | No
 
     # Changing the password also ends every existing session (session auth hash changes)
     # and makes this reset link unusable.
-    user.set_password(new_password)
-    user.save(update_fields=["password"])
+    with transaction.atomic():
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        events.password_reset_completed.send(sender=User, user=user)
     lockout.clear(user.email, ip)  # lifts the account lock, and this device's lock
 
 
@@ -185,11 +198,9 @@ def create_tenant_with_owner(
 
     Returns (tenant, user, user_was_created).
     """
-    tenant = Tenant(name=name, slug=slug, status=Tenant.Status.ACTIVE)
-    tenant.full_clean()
-    tenant.save()
+    tenant = tenants.create_tenant(name=name, slug=slug)
 
-    user = User.objects.filter(email=owner_email.strip().lower()).first()
+    user = find_user(owner_email)
     created = user is None
     if created:
         user = User(email=owner_email, full_name=owner_name)
@@ -200,7 +211,14 @@ def create_tenant_with_owner(
         user.save()
 
     with tenant_context(tenant):
-        Membership.objects.create(user=user, role=Role.OWNER)
+        membership = Membership.objects.create(user=user, role=Role.OWNER)
+        events.membership_changed.send(
+            sender=Membership,
+            membership=membership,
+            actor=None,  # created by the platform (command line), not by a person in the app
+            before=None,
+            after=events.membership_snapshot(membership),
+        )
     if created and password is None:
         # No password given: the owner sets one through an emailed link.
         transaction.on_commit(lambda: request_password_reset(user.email))

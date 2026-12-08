@@ -3,6 +3,7 @@
 from django.urls import path
 
 from apps.accounts.api import views as accounts
+from apps.audit.api import views as audit
 from apps.tenants.api import views as tenants
 
 urlpatterns = [
@@ -19,4 +20,5 @@ urlpatterns = [
     ),
     path("tenant", tenants.CurrentTenantView.as_view(), name="tenant"),
     path("staff", accounts.StaffListView.as_view(), name="staff-list"),
+    path("audit", audit.AuditLogListView.as_view(), name="audit-list"),
 ]

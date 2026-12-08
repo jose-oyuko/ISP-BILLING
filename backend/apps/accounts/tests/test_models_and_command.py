@@ -135,3 +135,9 @@ class TestClientIp:
 
     def test_more_proxies_than_addresses_uses_leftmost(self, settings):
         assert self.ip(settings, 3, forwarded="41.90.1.2") == "41.90.1.2"
+
+    def test_junk_in_forwarded_header_falls_back_to_the_proxy_address(self, settings):
+        assert self.ip(settings, 1, forwarded="not-an-ip") == "10.0.0.1"
+
+    def test_addresses_are_normalised(self, settings):
+        assert self.ip(settings, 1, forwarded="2001:DB8::1") == "2001:db8::1"
