@@ -3,7 +3,7 @@
 from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 
-from config.env import env_list
+from config.env import env, env_list
 
 from .base import *  # noqa: F403
 from .base import FIELD_ENCRYPTION_KEYS, SECRET_KEY
@@ -30,6 +30,15 @@ for _key in FIELD_ENCRYPTION_KEYS:
         Fernet(_key)
     except ValueError as exc:
         raise ImproperlyConfigured("FIELD_ENCRYPTION_KEYS contains an invalid key.") from exc
+
+FRONTEND_URL = env("FRONTEND_URL")
+
+# Must be set explicitly: with a proxy in front, 0 would make every client share one
+# rate-limit bucket (one attacker could block all logins). The proxy must overwrite, not
+# append to, X-Forwarded-For with what it received from the client.
+NUM_PROXIES = int(env("NUM_PROXIES"))
+REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": NUM_PROXIES}  # noqa: F405
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend")
 
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 

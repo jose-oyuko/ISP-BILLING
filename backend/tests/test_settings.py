@@ -19,6 +19,8 @@ BASE_ENV = {
     "DB_USER": "x",
     "DB_PASSWORD": "x",
     "DJANGO_ALLOWED_HOSTS": "billing.example.com",
+    "FRONTEND_URL": "https://billing.example.com",
+    "NUM_PROXIES": "1",
     "FIELD_ENCRYPTION_KEYS": Fernet.generate_key().decode(),
 }
 
@@ -27,7 +29,7 @@ def _import_prod_settings(extra_env: dict[str, str], drop: tuple[str, ...] = ())
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("DJANGO_", "DB_", "FIELD_"))
+        if not key.startswith(("DJANGO_", "DB_", "FIELD_", "NUM_PROXIES", "FRONTEND_URL"))
     }
     env.update(BASE_ENV)
     env.update(extra_env)
@@ -110,3 +112,9 @@ def test_prod_refuses_invalid_encryption_key():
     )
     assert result.returncode != 0
     assert "invalid key" in result.stderr
+
+
+def test_prod_refuses_missing_proxy_count():
+    result = _import_prod_settings({"DJANGO_SECRET_KEY": GOOD_KEY}, drop=("NUM_PROXIES",))
+    assert result.returncode != 0
+    assert "NUM_PROXIES" in result.stderr

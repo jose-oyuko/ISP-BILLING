@@ -36,6 +36,13 @@ Django 5 + DRF (Python 3.12, uv, ruff, pytest) · PostgreSQL 16 with RLS · Redi
 - Shared helpers live in `apps/core`: `money` (cents), `phones` (normalise/format/mask), `crypto` + `fields.EncryptedTextField` (secrets), `exceptions.DomainError` (business errors → API 4xx), `api.pagination`.
 - Only the `radius` app writes FreeRADIUS tables. Logins come from RADIUS (pull), never from pushing router commands.
 
+## Auth rules
+
+- Every tenant API view sets `permission_classes = [Can("<capability>")]` (`apps/accounts/permissions.py`). Add new capabilities to `apps/accounts/roles.py`; never check role names in views.
+- The request's ISP comes only from `request.membership` (set by `TenantMiddleware`), never from a client-supplied tenant ID.
+- Unauthenticated POST endpoints need `csrf_protect` and a `throttle_scope`.
+- Responses must not reveal whether an email has an account.
+
 ## Money rules
 
 - Amounts are integer cents (`amount_cents`). Never floats.

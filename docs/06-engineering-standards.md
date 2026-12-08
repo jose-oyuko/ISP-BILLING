@@ -65,6 +65,12 @@ backend/apps/<app>/
 - **Logging:** structured logs with `tenant_id`, request ID and object IDs. Never log secrets, passwords, OTP codes, full card or credential data. Mask phone numbers in logs (`2547****678`).
 - **Style:** ruff for lint and format; line length 100; type hints on all service and task functions.
 
+### API endpoints checklist
+- Permission: `Can("<capability>")`; test every role, unauthenticated, and another ISP's user.
+- Tenant comes from `request.membership`; never accept a tenant ID from the client for scoping.
+- Unauthenticated POSTs: `@method_decorator(csrf_protect, name="dispatch")` + `throttle_scope`.
+- Errors via `DomainError` subclasses or serializer validation, so they use the standard format.
+
 ## 3. Frontend (React / TypeScript)
 
 - TypeScript `strict` mode. No `any` without a comment explaining why.

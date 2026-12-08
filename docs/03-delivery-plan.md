@@ -297,7 +297,7 @@ Each phase lists:
 ### 8.1 Production environment
 - **Goal:** the system runs on real servers in Kenya.
 - **Needs:** 7.2, answer to Q4.
-- **Infra:** 2 VMs; Docker Compose production files; separate database roles: migration owner vs runtime role with DML-only grants and no CREATEDB (D-046); Caddy with automatic TLS; WireGuard hub; firewall (only 443 and WireGuard public); separate database user per service; secrets in environment files outside git with strict permissions; deployment script with migrations and rollback.
+- **Infra:** 2 VMs; Docker Compose production files; Caddy sets (overwrites) `X-Forwarded-For` and `NUM_PROXIES=1`; separate database roles: migration owner vs runtime role with DML-only grants and no CREATEDB (D-046); Caddy with automatic TLS; WireGuard hub; firewall (only 443 and WireGuard public); separate database user per service; secrets in environment files outside git with strict permissions; deployment script with migrations and rollback.
 - **Done when:** staging and production are reachable over HTTPS; a deploy and a rollback have been practised.
 
 ### 8.2 Backups and monitoring
