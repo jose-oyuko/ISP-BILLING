@@ -8,6 +8,8 @@ import { useProductName } from '@/lib/use-product-name'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+import { settingsTabs } from '@/features/settings/settings-tabs'
+
 import { ispNav, platformNav, settingsNav, type NavItem } from './nav'
 import { UserMenu } from './user-menu'
 
@@ -21,6 +23,7 @@ export function AppLayout() {
 
   if (!session) return null
   const hasTenant = Boolean(session.tenant)
+  const hasSettings = settingsTabs.some((t) => session.permissions.includes(t.capability))
 
   return (
     <div className="min-h-screen bg-background">
@@ -71,8 +74,12 @@ export function AppLayout() {
           {hasTenant && (
             <>
               <NavList items={ispNav} />
-              <div className="my-3 h-px bg-border" />
-              <NavList items={[settingsNav]} />
+              {hasSettings && (
+                <>
+                  <div className="my-3 h-px bg-border" />
+                  <NavList items={[settingsNav]} />
+                </>
+              )}
             </>
           )}
           {session.user.is_platform_staff && (

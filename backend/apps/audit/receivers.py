@@ -40,11 +40,57 @@ def login_failed(sender, credentials, request=None, **kwargs):
 
 
 @receiver(accounts_events.logged_in)
-def logged_in(sender, user, tenant_id, **kwargs):
+def logged_in(sender, user, tenant_id, two_factor=None, **kwargs):
     # Not yet in one ISP (works for several): every ISP they work for sees the login, the same
     # rule as failed logins. Platform staff with no ISP get a platform entry.
+    details = {"two_factor": two_factor} if two_factor else {}
     for tenant in [tenant_id] if tenant_id else _tenants_of(user):
-        record("auth.login", tenant_id=tenant, actor=user, object_type="user", object_id=user.pk)
+        record(
+            "auth.login",
+            tenant_id=tenant,
+            actor=user,
+            object_type="user",
+            object_id=user.pk,
+            details=details,
+        )
+
+
+@receiver(accounts_events.two_factor_failed)
+def two_factor_failed(sender, user, reason, **kwargs):
+    with transaction.atomic():
+        for tenant_id in _tenants_of(user):
+            record(
+                "auth.login_failed",
+                tenant_id=tenant_id,
+                object_type="user",
+                object_id=user.pk,
+                details={"reason": reason, "known_account": True},
+            )
+
+
+@receiver(accounts_events.two_factor_changed)
+def two_factor_changed(sender, user, actor, change, tenant_id=None, **kwargs):
+    action = {
+        "enabled": "auth.two_factor_enabled",
+        "backup_codes": "auth.backup_codes_regenerated",
+        "reset": "staff.two_factor_reset",
+    }[change]
+    # A reset is done by one ISP (to someone who may be deactivated there): it goes in that
+    # ISP's log. The person's own changes go in the log of every ISP they work for.
+    for tenant in [tenant_id] if tenant_id else _tenants_of(user):
+        record(action, tenant_id=tenant, actor=actor, object_type="user", object_id=user.pk)
+
+
+@receiver(accounts_events.invitation_changed)
+def invitation_changed(sender, invitation, actor, change, **kwargs):
+    record(
+        f"staff.invitation_{change}",
+        tenant_id=invitation.tenant_id,
+        actor=actor,
+        object_type="invitation",
+        object_id=invitation.pk,
+        details={"email": invitation.email, "role": invitation.role},
+    )
 
 
 @receiver(accounts_events.login_refused)

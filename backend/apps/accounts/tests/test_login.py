@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 from apps.accounts import lockout
 from apps.accounts.roles import Role
 from apps.accounts.services import SESSION_TENANT_KEY
-from apps.accounts.tests.factories import PASSWORD, UserFactory, make_member
+from apps.accounts.tests.factories import PASSWORD, UserFactory, make_member, platform_staff
 from apps.tenants.models import Tenant
 
 pytestmark = pytest.mark.django_db
@@ -21,7 +21,7 @@ class TestLogin:
         response = login(owner_a)
 
         assert response.status_code == 200
-        body = response.json()
+        body = response.json()["session"]
         assert body["user"]["email"] == owner_a.email
         assert body["tenant"]["id"] == str(tenant_a.id)
         assert body["role"] == "owner"
@@ -64,10 +64,10 @@ class TestLogin:
         assert error_code(login(member.user)) == "no_access"
 
     def test_platform_staff_without_isp_can_log_in(self, login):
-        staff = UserFactory(is_staff=True)
+        staff = platform_staff()
         response = login(staff)
         assert response.status_code == 200
-        assert response.json()["tenant"] is None
+        assert response.json()["session"]["tenant"] is None
 
     def test_login_rotates_the_session_key(self, api, login, owner_a):
         session = api.session
@@ -98,7 +98,8 @@ class TestCsrf:
         )
         assert response.status_code == 403
 
-    def test_login_with_csrf_token_works_and_logout_needs_it_too(self, owner_a):
+    def test_login_with_csrf_token_works_and_logout_needs_it_too(self, tenant_a):
+        owner_a = make_member(tenant_a, two_factor=False).user  # one-step login
         client = APIClient(enforce_csrf_checks=True)
         token = client.get("/api/v1/auth/csrf").json()["csrf_token"]
         headers = {"X-CSRFToken": token}
@@ -222,7 +223,7 @@ class TestSeveralIsps:
         return user
 
     def test_login_lists_isps_and_asks_to_choose(self, api, login, two_isp_user):
-        body = login(two_isp_user).json()
+        body = login(two_isp_user).json()["session"]
 
         assert body["tenant"] is None
         assert sorted(m["tenant_name"] for m in body["memberships"]) == ["Juja WiFi", "Kahawa Net"]

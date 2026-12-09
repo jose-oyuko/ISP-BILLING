@@ -122,6 +122,7 @@ jobs:
     needs: [backend-tests, frontend]
     env:
       DEMO_PASSWORD: ci-demo-password-123
+      DEMO_TOTP_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP # demo accounts only, never a real one
     steps:
       - uses: actions/checkout@v4
       # Install on the runner BEFORE the dashboard container starts: Docker creates the
@@ -137,9 +138,9 @@ jobs:
       - name: Start the stack
         run: |
           cp .env.example .env
-          docker compose up -d --build --wait db redis web
+          docker compose up -d --build --wait db redis web worker
           docker compose exec -T web python manage.py migrate --noinput
-          docker compose exec -T -e DEMO_PASSWORD web python manage.py create_demo_users
+          docker compose exec -T -e DEMO_PASSWORD -e DEMO_TOTP_SECRET web python manage.py create_demo_users
           docker compose up -d dashboard
       - name: Wait for the dashboard
         run: timeout 180 sh -c 'until curl -sf http://localhost:5173/api/v1/branding; do sleep 3; done'

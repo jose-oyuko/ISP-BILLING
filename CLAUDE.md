@@ -102,7 +102,7 @@ Everything runs in Docker (see [README.md](README.md)). From the repo root:
 | All pre-commit hooks | `uvx pre-commit run --all-files` |
 | Dashboard checks | in `frontend/dashboard`: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` |
 | API contract | `docker compose run --rm web python manage.py spectacular --file openapi.yaml`, then `npm run api:types` in `frontend/dashboard` (both are checked in CI) |
-| End-to-end | stack up + `DEMO_PASSWORD=... python manage.py create_demo_users`, then `npx playwright test smoke` in `frontend/dashboard` |
+| End-to-end | stack up (worker included) + `DEMO_PASSWORD=... DEMO_TOTP_SECRET=... python manage.py create_demo_users`, then `npx playwright test smoke` in `frontend/dashboard` with the same two variables |
 
 Local URLs: dashboard http://localhost:5173 (Vite, proxies `/api` to Django), API http://localhost:8010 (health at `/health`), PostgreSQL on `localhost:15432`. Non-default host ports because the owner's machine already runs PostgreSQL on 5432/5433, Redis on 6379 and another app on 8000. Redis has no host port.
 

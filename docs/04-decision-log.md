@@ -145,6 +145,22 @@ Subscribers (customer portal): phone number + SMS one-time code.
 **Accepted · 2026-12-07**
 Owner, Admin, Finance, Support, Technician, Read-only. Permissions are checked in the API on every endpoint, not only hidden in the UI.
 
+### D-067 Two-factor login
+**Accepted · 2026-12-09** (phase 0.6; implements the 2FA part of D-024)
+- **Who.** Required for Owners and Admins (`TWO_FACTOR_ROLES` in `roles.py`) and for platform staff (`is_staff`). Anyone else may turn it on from the Security page. It belongs to the person, not the ISP: one setup protects every ISP they work for.
+- **Until it's on,** the API refuses everything except their session, setup and logout with `two_factor_setup_required` (403), and the dashboard sends them to the setup page.
+- **How.** TOTP (RFC 6238, 6 digits, 30 seconds, one step of clock drift either way) with any authenticator app, via pyotp. The setup QR code is drawn on the server (segno, SVG) so the secret never goes to a third-party service. The secret is stored encrypted (`EncryptedTextField`). Each code works once: the last used time step is saved, and older or equal steps are refused.
+- **Login is two steps.** The password step answers `next_step: "two_factor"` and keeps a pending login in the (new) session for 5 minutes. The code step completes it. Wrong codes count towards the same kind of lockout as passwords (key `2fa:<email>`) and are audited as failed logins.
+- **Backup codes.** 10 one-time codes (`xxxxx-xxxxx`), shown once, stored as SHA-256 hashes. A new set (needs a current app code) replaces the old one. Logins with a backup code are marked in the audit log.
+- **Lost phone.** An Owner (or an Admin, for non-owners) can reset another person's two-factor login: the old secret and unused backup codes stop working, and the person sets it up again at their next login. Only for people who work for that ISP alone and aren't platform staff, because one ISP mustn't be able to weaken someone's login to other ISPs. Those cases go to platform support (console, phase 12.1).
+- **Demo accounts.** `create_demo_users` (DEBUG only) accepts `DEMO_TOTP_SECRET` so the end-to-end tests can work out codes. Without it, demo accounts set up 2FA at first login like everyone else.
+
+### D-068 Managing the team
+**Accepted · 2026-12-09** (phase 0.6)
+- **Invitations.** Owners and Admins invite by email with a role (capability `staff.manage`). A background task makes the link's secret and emails it; only its hash is stored. Links last 7 days and work once. Resending makes a new link and retires the old one; invitations can be cancelled. The link is looked up and accepted with POST (the secret stays out of server logs). New people choose their name and password; people who already have an account confirm with their password (same lockout as login) and nothing about their account changes. Accepting a link from a suspended ISP fails.
+- **Rules, enforced by the API.** Only Owners invite, change, deactivate or reset Owners; Admins manage everyone else. Nobody changes their own role or access. An ISP always keeps at least one active Owner. People are deactivated, never deleted (D-044); reactivating or re-inviting brings them back.
+- **Audit.** Invitations sent, resent and cancelled; people added and changed; two-factor turned on, reset and new backup codes: all recorded (D-063).
+
 ---
 
 ## Money and payments

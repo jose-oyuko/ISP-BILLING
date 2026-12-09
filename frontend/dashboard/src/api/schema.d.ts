@@ -43,6 +43,39 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/invitation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description What an invitation link is for. POST, so the secret token stays out of URLs and logs. */
+    post: operations['auth_invitation_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/invitation/accept': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['auth_invitation_accept_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/login': {
     parameters: {
       query?: never
@@ -53,6 +86,23 @@ export interface paths {
     get?: never
     put?: never
     post: operations['auth_login_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/login/code': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description Second login step for people with two-factor login: the app's code or a backup code. */
+    post: operations['auth_login_code_create']
     delete?: never
     options?: never
     head?: never
@@ -139,6 +189,54 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/two-factor/backup-codes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['auth_two_factor_backup_codes_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/two-factor/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['auth_two_factor_confirm_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/two-factor/setup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['auth_two_factor_setup_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/branding': {
     parameters: {
       query?: never
@@ -170,10 +268,94 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description The current ISP's staff. Managing staff comes in phase 0.6. */
+    /** @description The current ISP's staff, active and deactivated. */
     get: operations['staff_list']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/staff/{membership_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch: operations['staff_partial_update']
+    trace?: never
+  }
+  '/api/v1/staff/{membership_id}/reset-two-factor': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['staff_reset_two_factor_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/staff/invitations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description Pending invitations (GET) and inviting someone (POST). */
+    get: operations['staff_invitations_list']
+    put?: never
+    /** @description Pending invitations (GET) and inviting someone (POST). */
+    post: operations['staff_invitations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/staff/invitations/{invitation_id}/resend': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description POST .../resend or .../revoke. */
+    post: operations['staff_invitations_resend_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/staff/invitations/{invitation_id}/revoke': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description POST .../resend or .../revoke. */
+    post: operations['staff_invitations_revoke_create']
     delete?: never
     options?: never
     head?: never
@@ -202,6 +384,11 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    AcceptInvitationRequest: {
+      token: string
+      password: string
+      full_name?: string
+    }
     Actor: {
       /** Format: uuid */
       id: string
@@ -224,6 +411,9 @@ export interface components {
       readonly ip: string | null
       readonly user_agent: string
       readonly request_id: string
+    }
+    BackupCodes: {
+      backup_codes: string[]
     }
     /** @enum {unknown} */
     BlankEnum: ''
@@ -256,11 +446,49 @@ export interface components {
         [key: string]: string[]
       }
     }
+    Invitation: {
+      /** Format: uuid */
+      readonly id: string
+      /** Format: email */
+      readonly email: string
+      readonly role: components['schemas']['RoleEnum']
+      /** Format: email */
+      readonly invited_by: string
+      /** Format: date-time */
+      readonly created_at: string
+      /** Format: date-time */
+      readonly expires_at: string
+    }
+    InvitationInfo: {
+      tenant_name: string
+      /** Format: email */
+      email: string
+      role: components['schemas']['RoleEnum']
+      account_exists: boolean
+    }
+    InvitationTokenRequest: {
+      token: string
+    }
+    InviteRequest: {
+      /** Format: email */
+      email: string
+      role: components['schemas']['RoleEnum']
+    }
     LoginRequest: {
       /** Format: email */
       email: string
       password: string
     }
+    LoginResult: {
+      next_step: components['schemas']['NextStepEnum']
+      session: components['schemas']['Session'] | null
+    }
+    /**
+     * @description * `done` - done
+     *     * `two_factor` - two_factor
+     * @enum {string}
+     */
+    NextStepEnum: 'done' | 'two_factor'
     PaginatedAuditLogList: {
       /** @example 123 */
       count: number
@@ -275,6 +503,21 @@ export interface components {
        */
       previous?: string | null
       results: components['schemas']['AuditLog'][]
+    }
+    PaginatedInvitationList: {
+      /** @example 123 */
+      count: number
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null
+      results: components['schemas']['Invitation'][]
     }
     PaginatedStaffMemberList: {
       /** @example 123 */
@@ -303,6 +546,10 @@ export interface components {
     PatchedBrandingRequest: {
       product_name?: string
     }
+    PatchedStaffChangeRequest: {
+      role?: components['schemas']['RoleEnum']
+      is_active?: boolean
+    }
     PatchedTenantRequest: {
       name?: string
       kra_pin?: string
@@ -329,6 +576,7 @@ export interface components {
     }
     Session: {
       user: components['schemas']['SessionUser']
+      two_factor: components['schemas']['SessionTwoFactor']
       tenant: components['schemas']['SessionTenant'] | null
       role: string | null
       permissions: string[]
@@ -346,6 +594,10 @@ export interface components {
       name: string
       slug: string
       status: string
+    }
+    SessionTwoFactor: {
+      enabled: boolean
+      required: boolean
     }
     SessionUser: {
       /** Format: uuid */
@@ -366,7 +618,8 @@ export interface components {
       readonly role: components['schemas']['RoleEnum']
       readonly is_active: boolean
       /** Format: date-time */
-      readonly last_login: string
+      readonly last_login: string | null
+      readonly two_factor_enabled: boolean
     }
     Tenant: {
       /** Format: uuid */
@@ -389,6 +642,15 @@ export interface components {
      * @enum {string}
      */
     TenantStatusEnum: 'trial' | 'active' | 'suspended'
+    TwoFactorCodeRequest: {
+      code: string
+    }
+    TwoFactorSetup: {
+      secret: string
+      otpauth_uri: string
+      /** @description SVG image as a data: URI */
+      qr_code: string
+    }
   }
   responses: never
   parameters: never
@@ -441,6 +703,103 @@ export interface operations {
       }
     }
   }
+  auth_invitation_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvitationTokenRequest']
+        'application/x-www-form-urlencoded': components['schemas']['InvitationTokenRequest']
+        'multipart/form-data': components['schemas']['InvitationTokenRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InvitationInfo']
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
+  auth_invitation_accept_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AcceptInvitationRequest']
+        'application/x-www-form-urlencoded': components['schemas']['AcceptInvitationRequest']
+        'multipart/form-data': components['schemas']['AcceptInvitationRequest']
+      }
+    }
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
   auth_login_create: {
     parameters: {
       query?: never
@@ -461,7 +820,56 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Session']
+          'application/json': components['schemas']['LoginResult']
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
+  auth_login_code_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TwoFactorCodeRequest']
+        'application/x-www-form-urlencoded': components['schemas']['TwoFactorCodeRequest']
+        'multipart/form-data': components['schemas']['TwoFactorCodeRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LoginResult']
         }
       }
       400: {
@@ -689,6 +1097,147 @@ export interface operations {
       }
     }
   }
+  auth_two_factor_backup_codes_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TwoFactorCodeRequest']
+        'application/x-www-form-urlencoded': components['schemas']['TwoFactorCodeRequest']
+        'multipart/form-data': components['schemas']['TwoFactorCodeRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BackupCodes']
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
+  auth_two_factor_confirm_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TwoFactorCodeRequest']
+        'application/x-www-form-urlencoded': components['schemas']['TwoFactorCodeRequest']
+        'multipart/form-data': components['schemas']['TwoFactorCodeRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BackupCodes']
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
+  auth_two_factor_setup_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TwoFactorSetup']
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
   branding_retrieve: {
     parameters: {
       query?: never
@@ -769,6 +1318,296 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['PaginatedStaffMemberList']
+        }
+      }
+    }
+  }
+  staff_partial_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        membership_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['PatchedStaffChangeRequest']
+        'application/x-www-form-urlencoded': components['schemas']['PatchedStaffChangeRequest']
+        'multipart/form-data': components['schemas']['PatchedStaffChangeRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['StaffMember']
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
+  staff_reset_two_factor_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        membership_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
+  staff_invitations_list: {
+    parameters: {
+      query?: {
+        /** @description A page number within the paginated result set. */
+        page?: number
+        /** @description Number of results to return per page. */
+        page_size?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PaginatedInvitationList']
+        }
+      }
+    }
+  }
+  staff_invitations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteRequest']
+        'application/x-www-form-urlencoded': components['schemas']['InviteRequest']
+        'multipart/form-data': components['schemas']['InviteRequest']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Invitation']
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
+  staff_invitations_resend_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        invitation_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Invitation']
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+    }
+  }
+  staff_invitations_revoke_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        invitation_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Invitation']
+        }
+      }
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
         }
       }
     }

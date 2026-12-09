@@ -33,6 +33,8 @@ docker compose run --rm -e DEMO_PASSWORD web python manage.py create_demo_users
 
 That gives `owner@demo.example` (owner of "Demo ISP") and `staff@demo.example` (platform staff, who can set the product name under Platform → Branding).
 
+Both must use two-factor login, so at the first login you'll be asked to scan a QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy...). For the end-to-end tests, give both a known secret instead by also setting `DEMO_TOTP_SECRET` (base32, 16+ characters, e.g. `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP`) and passing `-e DEMO_TOTP_SECRET` to the same command. Development emails (password resets, invitations) are printed in the worker's log: `docker compose logs worker`.
+
 The API's health check is at http://localhost:8010/health. You should see:
 
 ```json
@@ -55,7 +57,7 @@ On macOS/Linux, or in Git Bash, use the `docker compose` commands in the table b
 | Any manage.py command | `.\scripts\dev.ps1 manage <cmd>` | `docker compose run --rm web python manage.py <cmd>` |
 | Dashboard checks | | in `frontend/dashboard`: `npm run lint`, `npm run typecheck`, `npm test` |
 | After an API change | | `docker compose run --rm web python manage.py spectacular --file openapi.yaml`, then `npm run api:types` in `frontend/dashboard` |
-| End-to-end tests | | in `frontend/dashboard`, with the stack up and `DEMO_PASSWORD` set: `npx playwright test smoke` |
+| End-to-end tests | | in `frontend/dashboard`, with the stack up (worker included) and `DEMO_PASSWORD` and `DEMO_TOTP_SECRET` set as for `create_demo_users`: `npx playwright test smoke` |
 
 ## Pre-commit checks (once per machine)
 

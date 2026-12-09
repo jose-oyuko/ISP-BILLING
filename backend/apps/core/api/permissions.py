@@ -9,4 +9,11 @@ class IsPlatformStaff(BasePermission):
 
     def has_permission(self, request, view) -> bool:
         user = request.user
-        return bool(user and user.is_authenticated and user.is_staff)
+        if not (user and user.is_authenticated and user.is_staff):
+            return False
+        # Set by accounts' TenantMiddleware: platform staff must use two-factor login (D-067).
+        if getattr(request, "two_factor_setup_required", False):
+            self.message = "Set up two-factor login to continue."
+            self.code = "two_factor_setup_required"
+            return False
+        return True

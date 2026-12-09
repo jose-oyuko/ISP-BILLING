@@ -9,7 +9,7 @@ from django.core import mail
 from django.core.management import call_command
 
 from apps.accounts.roles import Role
-from apps.accounts.tests.factories import UserFactory, make_member
+from apps.accounts.tests.factories import UserFactory, make_member, platform_staff
 from apps.audit.models import AuditLog
 from apps.core.tenancy import tenant_context, unscoped
 from apps.tenants.models import Tenant
@@ -78,7 +78,7 @@ class TestLogins:
         assert actions(tenant_b) == ["auth.login", "auth.tenant_selected"]
 
     def test_platform_staff_login_is_platform_only(self, login):
-        staff = UserFactory(is_staff=True)
+        staff = platform_staff()
         login(staff)
         assert actions(None) == ["auth.login"]
 

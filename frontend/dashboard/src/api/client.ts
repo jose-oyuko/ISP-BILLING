@@ -11,8 +11,16 @@ import createClient from 'openapi-fetch'
 
 import type { components, paths } from './schema'
 
-export type Session = components['schemas']['Session']
-export type Branding = components['schemas']['Branding']
+type Schemas = components['schemas']
+export type Session = Schemas['Session']
+export type Branding = Schemas['Branding']
+export type LoginResult = Schemas['LoginResult']
+export type Role = Schemas['RoleEnum']
+export type StaffMember = Schemas['StaffMember']
+export type Invitation = Schemas['Invitation']
+export type InvitationInfo = Schemas['InvitationInfo']
+export type TwoFactorSetup = Schemas['TwoFactorSetup']
+export type AuditEntry = Schemas['AuditLog']
 
 const CSRF_URL = '/api/v1/auth/csrf'
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
