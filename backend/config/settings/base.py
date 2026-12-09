@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "drf_spectacular",
     # Project apps, added phase by phase (see docs/03-delivery-plan.md).
     "apps.core",
     "apps.tenants",
@@ -148,6 +149,21 @@ REST_FRAMEWORK = {
     },
     "NUM_PROXIES": NUM_PROXIES,
     "DEFAULT_PAGINATION_CLASS": "apps.core.api.pagination.StandardPagination",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# OpenAPI schema (D-023): `python manage.py spectacular --file openapi.yaml` writes the contract
+# the dashboard's TypeScript types are generated from. Served at /api/schema/ only in DEBUG.
+SPECTACULAR_SETTINGS = {
+    "TITLE": "ISP Billing API",
+    "VERSION": "1",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": r"/api/v1",  # same operation names whatever other routes exist
+    "COMPONENT_SPLIT_REQUEST": True,  # separate types for what we send and what we receive
+    "ENUM_NAME_OVERRIDES": {
+        "RoleEnum": "apps.accounts.roles.Role",
+        "TenantStatusEnum": "apps.tenants.models.Tenant.Status",
+    },
 }
 
 # Keys for encrypting secrets in the database (apps/core/crypto.py). Comma-separated; the first
@@ -173,7 +189,7 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ISP Billing <no-reply@localhost>")
 
 # Where the dashboard lives, for links in emails.
-FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:8010").rstrip("/")
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173").rstrip("/")
 PASSWORD_RESET_TIMEOUT = 60 * 60  # reset links work for 1 hour
 
 LOG_LEVEL = env("LOG_LEVEL", default="INFO")

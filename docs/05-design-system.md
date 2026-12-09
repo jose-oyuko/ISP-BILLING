@@ -15,20 +15,20 @@ Inspiration: Stripe Dashboard, Mercury. Not copied; used for spacing, hierarchy 
 
 ## 2. Tokens
 
-Brand colour is a placeholder until the owner picks one (open question Q1). All colours are defined once as CSS variables in the Tailwind/shadcn theme; components never hard-code hex values.
+Stripe-inspired palette (decision D-065). All colours are defined once as Tailwind theme variables in `frontend/dashboard/src/index.css`; components never hard-code hex values. The product name is a platform setting (D-064), not part of the design.
 
-| Token | Default | Use |
+| Token | Value | Use |
 | --- | --- | --- |
-| `--primary` | Deep teal `#0F766E` (placeholder) | Primary buttons, active nav, links, key chart series |
-| `--background` | White `#FFFFFF` | Page |
-| `--muted` | Slate 50 `#F8FAFC` | Side panels, table headers, subtle sections |
-| `--border` | Slate 200 `#E2E8F0` | Lines and card borders |
-| `--foreground` | Slate 900 `#0F172A` | Main text |
-| `--muted-foreground` | Slate 500 `#64748B` | Secondary text, labels |
-| `--success` | Green 600 `#16A34A` | Paid, active, online |
-| `--warning` | Amber 600 `#D97706` | Grace, pending, needs attention |
-| `--danger` | Red 600 `#DC2626` | Suspended, failed, offline, destructive actions |
-| `--info` | Blue 600 `#2563EB` | Neutral information |
+| `primary` | Purple `#635BFF` (hover `#5147E5`, soft `#EEEDFF`) | Primary buttons, active nav, links, key chart series |
+| `background` | White `#FFFFFF` | Page, cards |
+| `muted` | `#F6F9FC` | Sidebar, side panels, table headers, login background |
+| `border` | `#E3E8EE` | Lines and card borders |
+| `foreground` | Navy `#0A2540` | Main text |
+| `muted-foreground` | `#425466` | Secondary text, labels |
+| `success` | `#15803D` (soft `#DCFCE7`) | Paid, active, online |
+| `warning` | `#B45309` (soft `#FEF3C7`) | Grace, pending, needs attention |
+| `danger` | `#C62828` (soft `#FDECEC`) | Suspended, failed, offline, destructive actions |
+| `info` | `#1D4ED8` (soft `#DBEAFE`) | Neutral information |
 
 All text/background pairs must meet WCAG 2.1 AA contrast (4.5:1 for body text).
 

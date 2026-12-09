@@ -2,6 +2,7 @@ from django.contrib.auth import logout
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -11,7 +12,10 @@ from apps.accounts import services
 from apps.accounts.api import serializers
 from apps.accounts.models import Membership
 from apps.accounts.permissions import Can
+from apps.core.api.serializers import ErrorSerializer
 from apps.core.http import client_ip
+
+ERRORS = {400: ErrorSerializer, 403: ErrorSerializer, 429: ErrorSerializer}
 
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")
@@ -20,6 +24,7 @@ class CsrfView(APIView):
 
     permission_classes = [AllowAny]
 
+    @extend_schema(responses=serializers.CsrfSerializer)
     def get(self, request):
         return Response({"csrf_token": get_token(request)})
 
@@ -31,6 +36,10 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = "login"
 
+    @extend_schema(
+        request=serializers.LoginSerializer,
+        responses={200: serializers.SessionSerializer, **ERRORS},
+    )
     def post(self, request):
         data = serializers.LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
@@ -43,6 +52,7 @@ class LoginView(APIView):
 class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(request=None, responses={204: None, 403: ErrorSerializer})
     def post(self, request):
         logout(request)
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -51,6 +61,7 @@ class LogoutView(APIView):
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses={200: serializers.SessionSerializer, 403: ErrorSerializer})
     def get(self, request):
         return Response(services.describe_session(request.user, request.membership).as_dict())
 
@@ -58,6 +69,10 @@ class MeView(APIView):
 class SelectTenantView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request=serializers.SelectTenantSerializer,
+        responses={200: serializers.SessionSerializer, **ERRORS},
+    )
     def post(self, request):
         data = serializers.SelectTenantSerializer(data=request.data)
         data.is_valid(raise_exception=True)
@@ -70,6 +85,10 @@ class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = "password_reset"
 
+    @extend_schema(
+        request=serializers.PasswordResetRequestSerializer,
+        responses={202: serializers.DetailSerializer, **ERRORS},
+    )
     def post(self, request):
         data = serializers.PasswordResetRequestSerializer(data=request.data)
         data.is_valid(raise_exception=True)
@@ -86,6 +105,9 @@ class PasswordResetConfirmView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = "password_reset"
 
+    @extend_schema(
+        request=serializers.PasswordResetConfirmSerializer, responses={204: None, **ERRORS}
+    )
     def post(self, request):
         data = serializers.PasswordResetConfirmSerializer(data=request.data)
         data.is_valid(raise_exception=True)

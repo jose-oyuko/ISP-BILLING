@@ -6,6 +6,7 @@ from django.db import models
 
 from apps.core.exceptions import CrossTenantWrite, NoTenantSelected
 from apps.core.tenancy import get_current_tenant_id, is_unscoped
+from apps.core.validators import validate_plain_text
 
 
 class BaseModel(models.Model):
@@ -72,3 +73,26 @@ class TenantModel(BaseModel):
                 f"{type(self).__name__} belongs to another tenant than the current one."
             )
         super().save(*args, **kwargs)
+
+
+class PlatformSettings(models.Model):
+    """Settings for the whole platform, edited by our own staff (decision D-064).
+
+    A single row (id 1). Not tenant-owned: every ISP and the login page see the same values.
+    Read and change it through apps.core.branding, which audits every change.
+    """
+
+    DEFAULT_PRODUCT_NAME = "ISP Billing"
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    product_name = models.CharField(
+        max_length=60, default=DEFAULT_PRODUCT_NAME, validators=[validate_plain_text]
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "platform settings"
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="core_single_row")]
+
+    def __str__(self) -> str:
+        return self.product_name

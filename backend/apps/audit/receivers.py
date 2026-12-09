@@ -11,6 +11,7 @@ from django.dispatch import receiver
 from apps.accounts import events as accounts_events
 from apps.accounts.services import active_memberships_for, find_user
 from apps.audit.services import record
+from apps.core import events as core_events
 from apps.tenants import events as tenants_events
 
 
@@ -127,6 +128,18 @@ def tenant_updated(sender, tenant, actor, before, after, **kwargs):
         actor=actor,
         object_type="tenant",
         object_id=tenant.pk,
+        before=before,
+        after=after,
+    )
+
+
+@receiver(core_events.platform_settings_changed)
+def platform_settings_changed(sender, actor, before, after, **kwargs):
+    record(
+        "platform.settings_updated",  # platform-only: no ISP sees it
+        actor=actor,
+        object_type="platform_settings",
+        object_id=1,
         before=before,
         after=after,
     )

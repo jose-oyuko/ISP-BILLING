@@ -85,6 +85,7 @@ class SessionInfo:
                 "id": str(self.user.id),
                 "email": self.user.email,
                 "full_name": self.user.full_name,
+                "is_platform_staff": self.user.is_staff,
             },
             "tenant": (
                 {

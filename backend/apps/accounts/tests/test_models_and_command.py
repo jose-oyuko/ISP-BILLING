@@ -141,3 +141,33 @@ class TestClientIp:
 
     def test_addresses_are_normalised(self, settings):
         assert self.ip(settings, 1, forwarded="2001:DB8::1") == "2001:db8::1"
+
+
+class TestCreateDemoUsers:
+    def test_refuses_outside_development(self, monkeypatch):
+        monkeypatch.setenv("DEMO_PASSWORD", "Demo-Password-123")
+        with pytest.raises(CommandError, match="development only"):
+            call_command("create_demo_users", stdout=StringIO())
+
+    def test_needs_a_password_from_the_environment(self, settings, monkeypatch):
+        settings.DEBUG = True
+        monkeypatch.delenv("DEMO_PASSWORD", raising=False)
+        with pytest.raises(CommandError, match="DEMO_PASSWORD"):
+            call_command("create_demo_users", stdout=StringIO())
+
+    def test_creates_both_accounts_and_can_run_again(self, settings, monkeypatch, api):
+        settings.DEBUG = True
+        monkeypatch.setenv("DEMO_PASSWORD", "Demo-Password-123")
+        call_command("create_demo_users", stdout=StringIO())
+        call_command("create_demo_users", stdout=StringIO())  # idempotent
+
+        expected = [("owner@demo.example", "Demo ISP"), ("staff@demo.example", None)]
+        for email, expected_tenant in expected:
+            api.post("/api/v1/auth/logout")
+            body = api.post(
+                "/api/v1/auth/login",
+                {"email": email, "password": "Demo-Password-123"},
+                format="json",
+            ).json()
+            assert (body["tenant"] or {}).get("name") == expected_tenant
+        assert User.objects.get(email="staff@demo.example").is_staff
