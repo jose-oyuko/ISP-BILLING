@@ -124,13 +124,8 @@ jobs:
       DEMO_PASSWORD: ci-demo-password-123
     steps:
       - uses: actions/checkout@v4
-      - name: Start the stack
-        run: |
-          cp .env.example .env
-          docker compose up -d --build --wait db redis web
-          docker compose exec -T web python manage.py migrate --noinput
-          docker compose exec -T -e DEMO_PASSWORD web python manage.py create_demo_users
-          docker compose up -d dashboard
+      # Install on the runner BEFORE the dashboard container starts: Docker creates the
+      # node_modules mount point as root, and npm ci on the runner can't replace it after.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -139,6 +134,13 @@ jobs:
       - name: Install Playwright
         working-directory: frontend/dashboard
         run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Start the stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait db redis web
+          docker compose exec -T web python manage.py migrate --noinput
+          docker compose exec -T -e DEMO_PASSWORD web python manage.py create_demo_users
+          docker compose up -d dashboard
       - name: Wait for the dashboard
         run: timeout 180 sh -c 'until curl -sf http://localhost:5173/api/v1/branding; do sleep 3; done'
       - name: Run smoke tests
