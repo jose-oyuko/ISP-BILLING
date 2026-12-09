@@ -92,7 +92,7 @@ Each phase lists:
 ### 0.5 Design system and dashboard shell
 - **Goal:** the dashboard's look, layout and login working end to end.
 - **Needs:** 0.4 and owner's answer to Q1 (name, brand colour).
-- **BE:** OpenAPI schema via drf-spectacular at `/api/schema/`; CORS/CSRF settings for local dev; Django serves the built dashboard in production.
+- **BE:** OpenAPI schema via drf-spectacular at `/api/schema/`; CORS/CSRF settings for local dev. (Serving the built dashboard in production moved to 8.1, D-066.)
 - **FE:** `frontend/dashboard`: Vite + React + TypeScript (strict); Tailwind + shadcn/ui with our tokens (see [05-design-system.md](05-design-system.md)); generated API types; API client with CSRF handling and the standard error shape; TanStack Query; React Router; app layout (sidebar, top bar, tenant name, user menu); login, logout, forgot/reset password pages; empty placeholder pages for the main sections; ESLint + Prettier + `tsc` + Vitest in CI.
 - **Tests:** frontend unit tests for API client and auth guard; one Playwright smoke test (log in, see the shell).
 - **Done when:** owner logs in at `localhost`, sees the branded shell; screenshots in the report.
@@ -297,7 +297,7 @@ Each phase lists:
 ### 8.1 Production environment
 - **Goal:** the system runs on real servers in Kenya.
 - **Needs:** 7.2, answer to Q4.
-- **Infra:** 2 VMs; Docker Compose production files; Caddy sets (overwrites) `X-Forwarded-For` and `NUM_PROXIES=1`; separate database roles: migration owner vs runtime role with DML-only grants and no CREATEDB (D-046); Caddy with automatic TLS; WireGuard hub; firewall (only 443 and WireGuard public); separate database user per service; secrets in environment files outside git with strict permissions; deployment script with migrations and rollback.
+- **Infra:** 2 VMs; Docker Compose production files; the built dashboard served in production (moved from 0.5, D-066); Caddy sets (overwrites) `X-Forwarded-For` and `NUM_PROXIES=1`; separate database roles: migration owner vs runtime role with DML-only grants and no CREATEDB (D-046); Caddy with automatic TLS; WireGuard hub; firewall (only 443 and WireGuard public); separate database user per service; secrets in environment files outside git with strict permissions; deployment script with migrations and rollback.
 - **Done when:** staging and production are reachable over HTTPS; a deploy and a rollback have been practised.
 
 ### 8.2 Backups and monitoring

@@ -32,3 +32,42 @@ class StaffMemberSerializer(serializers.ModelSerializer):
         model = Membership
         fields = ["id", "user_id", "email", "full_name", "role", "is_active", "last_login"]
         read_only_fields = fields
+
+
+# --- Response shapes, for the OpenAPI schema (the views return SessionInfo.as_dict()) -------
+
+
+class SessionUserSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    email = serializers.EmailField()
+    full_name = serializers.CharField()
+    is_platform_staff = serializers.BooleanField()
+
+
+class SessionTenantSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+    status = serializers.CharField()
+
+
+class SessionMembershipSerializer(serializers.Serializer):
+    tenant_id = serializers.UUIDField()
+    tenant_name = serializers.CharField()
+    role = serializers.CharField()
+
+
+class SessionSerializer(serializers.Serializer):
+    user = SessionUserSerializer()
+    tenant = SessionTenantSerializer(allow_null=True)
+    role = serializers.CharField(allow_null=True)
+    permissions = serializers.ListField(child=serializers.CharField())
+    memberships = SessionMembershipSerializer(many=True)
+
+
+class CsrfSerializer(serializers.Serializer):
+    csrf_token = serializers.CharField()
+
+
+class DetailSerializer(serializers.Serializer):
+    detail = serializers.CharField()

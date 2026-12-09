@@ -14,7 +14,7 @@ You need Docker Desktop running. Nothing else has to be installed to run the pro
 git clone https://github.com/jose-oyuko/ISP-BILLING.git
 cd ISP-BILLING
 Copy-Item .env.example .env        # local development settings
-.\scripts\dev.ps1 up               # build and start PostgreSQL, Redis, Django, Celery
+.\scripts\dev.ps1 up               # build and start PostgreSQL, Redis, Django, Celery, dashboard
 .\scripts\dev.ps1 migrate          # create database tables
 ```
 
@@ -24,7 +24,16 @@ Create a first ISP and owner (you'll be asked for the owner's password):
 docker compose run --rm web python manage.py create_tenant --name "Kahawa Net" --slug kahawa --owner-email you@example.com
 ```
 
-Open http://localhost:8010/health. You should see:
+Open the dashboard at **http://localhost:5173** and log in. For ready-made demo accounts (development only), set a password and run:
+
+```powershell
+$env:DEMO_PASSWORD = "choose-a-long-password"
+docker compose run --rm -e DEMO_PASSWORD web python manage.py create_demo_users
+```
+
+That gives `owner@demo.example` (owner of "Demo ISP") and `staff@demo.example` (platform staff, who can set the product name under Platform → Branding).
+
+The API's health check is at http://localhost:8010/health. You should see:
 
 ```json
 {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
@@ -44,6 +53,9 @@ On macOS/Linux, or in Git Bash, use the `docker compose` commands in the table b
 | Auto-fix formatting | `.\scripts\dev.ps1 fmt` | `docker compose run --rm web ruff format .` |
 | Apply migrations | `.\scripts\dev.ps1 migrate` | `docker compose run --rm web python manage.py migrate` |
 | Any manage.py command | `.\scripts\dev.ps1 manage <cmd>` | `docker compose run --rm web python manage.py <cmd>` |
+| Dashboard checks | | in `frontend/dashboard`: `npm run lint`, `npm run typecheck`, `npm test` |
+| After an API change | | `docker compose run --rm web python manage.py spectacular --file openapi.yaml`, then `npm run api:types` in `frontend/dashboard` |
+| End-to-end tests | | in `frontend/dashboard`, with the stack up and `DEMO_PASSWORD` set: `npx playwright test smoke` |
 
 ## Pre-commit checks (once per machine)
 

@@ -100,8 +100,11 @@ Everything runs in Docker (see [README.md](README.md)). From the repo root:
 | Migrations | `docker compose run --rm web python manage.py makemigrations` / `migrate` |
 | Missing-migration check | `docker compose run --rm web python manage.py makemigrations --check --dry-run --settings=config.settings.test` |
 | All pre-commit hooks | `uvx pre-commit run --all-files` |
+| Dashboard checks | in `frontend/dashboard`: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` |
+| API contract | `docker compose run --rm web python manage.py spectacular --file openapi.yaml`, then `npm run api:types` in `frontend/dashboard` (both are checked in CI) |
+| End-to-end | stack up + `DEMO_PASSWORD=... python manage.py create_demo_users`, then `npx playwright test smoke` in `frontend/dashboard` |
 
-Local URLs: app http://localhost:8010 (health at `/health`), PostgreSQL on `localhost:15432`. Non-default host ports because the owner's machine already runs PostgreSQL on 5432/5433, Redis on 6379 and another app on 8000. Redis has no host port.
+Local URLs: dashboard http://localhost:5173 (Vite, proxies `/api` to Django), API http://localhost:8010 (health at `/health`), PostgreSQL on `localhost:15432`. Non-default host ports because the owner's machine already runs PostgreSQL on 5432/5433, Redis on 6379 and another app on 8000. Redis has no host port.
 
 Settings: `config.settings.dev|test|prod`, all values from environment (`.env`, copied from `.env.example`). Tests always use `config.settings.test` (forced by `--ds` in `pyproject.toml`).
 

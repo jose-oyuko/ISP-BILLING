@@ -2,6 +2,7 @@ import re
 from unittest import mock
 
 import pytest
+from django.conf import settings
 from django.core import mail
 from rest_framework.test import APIClient
 
@@ -37,7 +38,7 @@ def test_existing_account_gets_an_email_with_a_link(api, owner_a):
     assert response.status_code == 202
     assert len(mail.outbox) == 1
     assert mail.outbox[0].to == [owner_a.email]
-    assert "http://localhost:8010/reset-password?uid=" in mail.outbox[0].body
+    assert f"{settings.FRONTEND_URL}/reset-password?uid=" in mail.outbox[0].body
 
 
 def test_unknown_email_gets_the_same_answer_and_no_email(api, owner_a):

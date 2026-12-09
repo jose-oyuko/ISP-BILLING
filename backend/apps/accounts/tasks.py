@@ -6,6 +6,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
 from apps.accounts.models import User
+from apps.core.branding import product_name
 
 
 @shared_task(autoretry_for=(OSError,), retry_backoff=30, max_retries=3)
@@ -20,7 +21,7 @@ def send_password_reset_email(user_id: str) -> None:
     link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
     minutes = settings.PASSWORD_RESET_TIMEOUT // 60
     send_mail(
-        subject="Set your password",
+        subject=" ".join(f"Set your {product_name()} password".split()),
         message=(
             "Someone asked to set or reset the password for this account.\n\n"
             f"To choose a new password, open this link within {minutes} minutes:\n{link}\n\n"

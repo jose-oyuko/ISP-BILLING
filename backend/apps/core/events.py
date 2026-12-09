@@ -11,6 +11,11 @@ import contextvars
 from collections.abc import Callable
 
 from django.db import transaction
+from django.dispatch import Signal
+
+# Sent synchronously inside the transaction, for the audit log (D-063).
+# actor, before (dict), after (dict)
+platform_settings_changed = Signal()
 
 
 def on_commit(func: Callable[[], object], using: str | None = None) -> None:

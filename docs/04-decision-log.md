@@ -214,6 +214,21 @@ White background, one strong brand colour, large clear numbers, generous spacing
 **Accepted · 2026-12-08**
 Tenant's logo and brand colour on white, big package cards ("KES 20 · 1 hour"), English/Kiswahili switch, system fonts.
 
+### D-064 Product name is a platform setting
+**Accepted · 2026-12-08** (phase 0.5, owner's answer to Q1)
+The owner will choose the product name later, so it isn't hard-coded. It lives in a single-row `core.PlatformSettings` table (default "ISP Billing"). Anyone can read it (`GET /api/v1/branding`, needed by the login page); only platform staff (`User.is_staff`) can change it (`PATCH`, and from the dashboard's Platform → Branding page). Every change is audited as a platform-only entry. The dashboard, browser tab titles and emails use it.
+
+### D-065 Brand palette: Stripe-inspired
+**Accepted · 2026-12-08** (phase 0.5, owner's answer to Q1)
+Primary `#635BFF` (purple), text `#0A2540` (navy), secondary text `#425466`, panels `#F6F9FC`, borders `#E3E8EE`. Status colours were darkened slightly so text on white passes WCAG AA. Only the colours are borrowed: no Stripe name, logo, fonts or assets. Tokens are in [05-design-system.md](05-design-system.md) and `frontend/dashboard/src/index.css`.
+
+### D-066 Dashboard development setup
+**Accepted · 2026-12-08** (phase 0.5)
+- In development, Vite serves the dashboard at `http://localhost:5173` (the `dashboard` Compose service) and passes `/api` to Django, keeping the browser's Host header. The browser sees one site, so session cookies and CSRF work as in production, and no CORS settings are needed.
+- `backend/openapi.yaml` (from drf-spectacular) is committed. It is the API contract the dashboard's TypeScript types are generated from (`npm run api:types`); tests and CI fail if either is out of date. The schema is browsable at `/api/schema/` only when DEBUG is on.
+- TypeScript stays on 5.9 until openapi-typescript supports 6+.
+- Serving the built dashboard in production moves to phase 8.1, with the production Docker and Caddy setup.
+
 ---
 
 ## Ways of working
@@ -237,7 +252,6 @@ No commit, push, merge or tag without the owner's explicit instruction. Exceptio
 
 | # | Question | Needed by |
 | --- | --- | --- |
-| Q1 | Product name and brand colour | Phase 0.5 (working name until then: "ISP Billing") |
 | Q2 | eTIMS: become a KRA-certified integrator, or partner with one? | Phase 10.1 |
 | Q3 | CA quarterly return template and exact fields | Phase 10.2 |
 | Q4 | Hosting provider in Kenya | Phase 8.1 |
