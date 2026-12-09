@@ -52,7 +52,10 @@ def test_outside_a_request_there_is_no_ip_or_user_agent():
     assert (stored.ip, stored.user_agent, stored.request_id) == (None, "", "")
 
 
-def test_a_request_fills_in_ip_user_agent_and_request_id(api, owner_a):
+def test_a_request_fills_in_ip_user_agent_and_request_id(api, tenant_a):
+    from apps.accounts.tests.factories import make_member
+
+    owner_a = make_member(tenant_a, two_factor=False).user  # one-step login
     response = api.post(
         "/api/v1/auth/login",
         {"email": owner_a.email, "password": "Correct-Horse-Battery-9"},

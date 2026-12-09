@@ -1,6 +1,7 @@
 import re
 from io import StringIO
 
+import pyotp
 import pytest
 from django.conf import settings
 from django.core import mail
@@ -92,8 +93,11 @@ class TestCreateTenantCommand:
             format="json",
         )
         assert response.status_code == 200
-        assert response.json()["tenant"]["slug"] == "kahawa"
-        assert response.json()["role"] == "owner"
+        # An owner must set up two-factor login first: logged in, with nothing else allowed yet.
+        session = response.json()["session"]
+        assert session["tenant"]["slug"] == "kahawa"
+        assert session["role"] == "owner"
+        assert session["two_factor"] == {"enabled": False, "required": True}
 
     def test_existing_user_is_added_as_owner_without_changing_password(self):
         user = UserFactory(email="mary@example.com")
@@ -169,5 +173,39 @@ class TestCreateDemoUsers:
                 {"email": email, "password": "Demo-Password-123"},
                 format="json",
             ).json()
-            assert (body["tenant"] or {}).get("name") == expected_tenant
+            assert (body["session"]["tenant"] or {}).get("name") == expected_tenant
         assert User.objects.get(email="staff@demo.example").is_staff
+
+    def test_a_known_two_factor_secret_for_the_end_to_end_tests(self, settings, monkeypatch, api):
+        settings.DEBUG = True
+        monkeypatch.setenv("DEMO_PASSWORD", "Demo-Password-123")
+        secret = pyotp.random_base32()
+        monkeypatch.setenv("DEMO_TOTP_SECRET", secret)
+        call_command("create_demo_users", stdout=StringIO())
+
+        step = api.post(
+            "/api/v1/auth/login",
+            {"email": "owner@demo.example", "password": "Demo-Password-123"},
+            format="json",
+        )
+        assert step.json()["next_step"] == "two_factor"
+        code = pyotp.TOTP(secret).now()
+        response = api.post("/api/v1/auth/login/code", {"code": code}, format="json")
+        assert response.status_code == 200
+
+        call_command("create_demo_users", stdout=StringIO())  # same secret: code still spent
+        api.post("/api/v1/auth/logout")
+        api.post(
+            "/api/v1/auth/login",
+            {"email": "owner@demo.example", "password": "Demo-Password-123"},
+            format="json",
+        )
+        response = api.post("/api/v1/auth/login/code", {"code": code}, format="json")
+        assert response.status_code == 400
+
+    def test_a_bad_two_factor_secret_is_refused(self, settings, monkeypatch):
+        settings.DEBUG = True
+        monkeypatch.setenv("DEMO_PASSWORD", "Demo-Password-123")
+        monkeypatch.setenv("DEMO_TOTP_SECRET", "not base32!")
+        with pytest.raises(CommandError, match="base32"):
+            call_command("create_demo_users", stdout=StringIO())

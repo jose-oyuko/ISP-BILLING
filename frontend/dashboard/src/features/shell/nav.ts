@@ -93,12 +93,7 @@ export const ispNav: NavItem[] = [
   },
 ]
 
-export const settingsNav: NavItem = {
-  to: '/settings',
-  label: 'Settings',
-  icon: Settings,
-  comingIn: { phase: '0.6', summary: 'Your team, two-factor login and the audit log.' },
-}
+export const settingsNav: NavItem = { to: '/settings', label: 'Settings', icon: Settings }
 
 export const platformNav: NavItem[] = [
   { to: '/platform/branding', label: 'Branding', icon: Palette },

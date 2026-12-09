@@ -1,4 +1,4 @@
-import { ArrowLeftRight, LogOut } from 'lucide-react'
+import { ArrowLeftRight, LogOut, ShieldCheck } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import type { Session } from '@/api/client'
@@ -56,6 +56,9 @@ export function UserMenu({ session }: { session: Session }) {
               <ArrowLeftRight /> Switch ISP
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem onSelect={() => navigate('/security')}>
+            <ShieldCheck /> Security
+          </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => logout.mutate(undefined, { onSuccess: () => navigate('/login') })}
           >

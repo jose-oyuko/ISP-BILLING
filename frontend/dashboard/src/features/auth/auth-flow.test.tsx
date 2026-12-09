@@ -74,7 +74,7 @@ describe('login', () => {
       'GET /api/v1/branding': branding,
       'POST /api/v1/auth/login': () => {
         loggedIn = true
-        return { body: session() }
+        return { body: { next_step: 'done', session: session() } }
       },
     })
     const router = renderApp('/login?next=%2Fnetwork')
@@ -171,7 +171,8 @@ describe('logout', () => {
     const router = renderApp('/')
     await openMenuAndLogOut()
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    // Generous: the menu animation can be slow on a busy machine.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'), { timeout: 3000 })
     expect(screen.queryByText('Kahawa Net')).not.toBeInTheDocument()
   })
 

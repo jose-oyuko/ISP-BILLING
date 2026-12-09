@@ -146,6 +146,9 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": "10/min",  # per IP; per-account lockout is separate (accounts/lockout.py)
         "password_reset": "5/hour",
+        "two_factor": "10/min",  # login codes, per IP; per-account lockout is separate
+        "invitation": "10/min",  # looking up and accepting invitations, per IP
+        "invitation_send": "30/hour",  # sending and resending invitations, per user
     },
     "NUM_PROXIES": NUM_PROXIES,
     "DEFAULT_PAGINATION_CLASS": "apps.core.api.pagination.StandardPagination",

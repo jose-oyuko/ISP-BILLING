@@ -21,12 +21,17 @@ export function RequireAuth() {
       </main>
     )
   }
-  if (!session.data) {
-    const next = encodeURIComponent(location.pathname + location.search)
-    return <Navigate to={`/login?next=${next}`} replace />
+  const next = encodeURIComponent(location.pathname + location.search)
+  if (!session.data) return <Navigate to={`/login?next=${next}`} replace />
+  // Owners, admins and platform staff can't use anything until two-factor login is on (D-067).
+  const { required, enabled } = session.data.two_factor
+  if (required && !enabled && location.pathname !== SETUP_PATH) {
+    return <Navigate to={`${SETUP_PATH}?next=${next}`} replace />
   }
   return <Outlet />
 }
+
+const SETUP_PATH = '/setup-two-factor'
 
 /** ISP pages need a chosen ISP. Platform staff without one go to the platform pages. Anyone
  * else (e.g. removed from their ISP while logged in) is told so, never bounced around. */

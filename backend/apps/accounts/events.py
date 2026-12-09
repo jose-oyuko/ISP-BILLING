@@ -7,7 +7,8 @@ use Django's own `user_login_failed` / `user_logged_out` signals, which every lo
 
 from django.dispatch import Signal
 
-# user, tenant_id (None when the user must still choose an ISP, or is platform staff)
+# user, tenant_id (None when the user must still choose an ISP, or is platform staff),
+# two_factor ("totp", "backup_code" or None)
 logged_in = Signal()
 # user, reason: right password but not allowed in (e.g. "no_access")
 login_refused = Signal()
@@ -17,6 +18,12 @@ tenant_selected = Signal()
 password_reset_completed = Signal()
 # membership, actor (User or None for system), before (dict or None when added), after (dict)
 membership_changed = Signal()
+# user, reason: a wrong or locked-out two-factor code (login, or making new backup codes)
+two_factor_failed = Signal()
+# user, actor, change: "enabled" | "backup_codes" | "reset"; tenant_id: the ISP that reset it
+two_factor_changed = Signal()
+# invitation, actor, change: "sent" | "resent" | "revoked"
+invitation_changed = Signal()
 
 
 def membership_snapshot(membership) -> dict:

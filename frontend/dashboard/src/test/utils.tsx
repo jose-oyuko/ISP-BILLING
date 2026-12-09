@@ -60,6 +60,7 @@ export function session(overrides: Record<string, unknown> = {}) {
     role: 'owner',
     permissions: ['tenant.view'],
     memberships: [{ tenant_id: 't1', tenant_name: 'Kahawa Net', role: 'owner' }],
+    two_factor: { enabled: true, required: true },
     ...overrides,
   }
 }

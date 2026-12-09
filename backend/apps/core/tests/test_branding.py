@@ -2,7 +2,7 @@ import pytest
 from django.core import mail
 from rest_framework.test import APIClient
 
-from apps.accounts.tests.factories import UserFactory
+from apps.accounts.tests.factories import platform_staff
 from apps.audit.models import AuditLog
 from apps.core.models import PlatformSettings
 from apps.core.tenancy import unscoped
@@ -14,7 +14,7 @@ URL = "/api/v1/branding"
 
 @pytest.fixture
 def staff(api, login):
-    user = UserFactory(is_staff=True)
+    user = platform_staff()
     login(user)
     return user
 

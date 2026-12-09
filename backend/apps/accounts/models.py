@@ -6,6 +6,7 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 
 from apps.accounts.roles import Role, role_can
+from apps.core.fields import EncryptedTextField
 from apps.core.models import TenantModel
 
 
@@ -85,3 +86,75 @@ class Membership(TenantModel):
 
     def can(self, capability: str) -> bool:
         return role_can(self.role, capability)
+
+
+class TwoFactorDevice(models.Model):
+    """A person's authenticator app (TOTP, decision D-067). Platform-level, like User.
+
+    The secret is encrypted in the database. `confirmed_at` is empty until the person proves
+    the app works by entering a code; only then is 2FA switched on. `last_used_step` stops a
+    code from being used twice.
+    """
+
+    user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="two_factor")
+    secret = EncryptedTextField()
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    last_used_step = models.BigIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"2FA for {self.user_id}"
+
+    @property
+    def is_enabled(self) -> bool:
+        return self.confirmed_at is not None
+
+
+class BackupCode(models.Model):
+    """One single-use recovery code. Only a hash is stored; the codes are random enough that a
+    fast hash is safe (unlike passwords)."""
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    code_hash = models.CharField(max_length=64)
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "code_hash"], name="accounts_backupcode_lookup")]
+
+    def __str__(self) -> str:
+        return f"Backup code for {self.user_id}"
+
+
+class Invitation(TenantModel):
+    """An invitation to join an ISP's team. The emailed link carries a random token; only its
+    hash is stored. Records are kept (accepted, revoked or expired), never deleted."""
+
+    email = models.EmailField()
+    role = models.CharField(max_length=20, choices=Role.choices)
+    token_hash = models.CharField(max_length=64, unique=True)
+    invited_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    expires_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    accepted_by = models.ForeignKey(
+        User, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["tenant", "email"], name="accounts_invitation_email")]
+
+    def __str__(self) -> str:
+        return f"Invitation for {self.email}"
+
+    def save(self, *args, **kwargs) -> None:
+        self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
+
+    @property
+    def is_pending(self) -> bool:
+        return (
+            self.accepted_at is None
+            and self.revoked_at is None
+            and self.expires_at > timezone.now()
+        )

@@ -17,9 +17,13 @@ class IsTenantMember(BasePermission):
 
     def has_permission(self, request, view) -> bool:
         user = request.user
-        return bool(
-            user and user.is_authenticated and getattr(request, "membership", None) is not None
-        )
+        if not (user and user.is_authenticated and getattr(request, "membership", None)):
+            return False
+        if getattr(request, "two_factor_setup_required", False):
+            self.message = "Set up two-factor login to continue."
+            self.code = "two_factor_setup_required"
+            return False
+        return True
 
 
 def Can(capability: str) -> type[BasePermission]:  # noqa: N802 (reads like a class in views)

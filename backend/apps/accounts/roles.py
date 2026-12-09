@@ -19,11 +19,15 @@ class Role(models.TextChoices):
 ALL_ROLES = frozenset(Role)
 MANAGERS = frozenset({Role.OWNER, Role.ADMIN})
 
+# These roles must use two-factor login (D-024, D-067). Platform staff must too.
+TWO_FACTOR_ROLES = MANAGERS
+
 CAPABILITIES: dict[str, frozenset[Role]] = {
     "tenant.view": ALL_ROLES,
     "tenant.update": MANAGERS,
     "staff.view": MANAGERS,
     "audit.view": MANAGERS,
+    "staff.manage": MANAGERS,
 }
 
 
